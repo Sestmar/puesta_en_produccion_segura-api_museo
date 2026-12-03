@@ -3,12 +3,15 @@
 - Crea el administrador con POST /auth/register (solo funciona sin usuarios).
 - Crea un cliente con POST /auth/signup.
 - Crea los usuarios de carga para Locust (``loadtest-01`` … ``loadtest-NN``).
+- Con ``--catalog``, carga un catálogo pequeño y fijo (artistas, salas y obras)
+  a través de la API. Lo usa el pipeline de CI para no depender de
+  ``app.seed``, que descarga los datos de api.artic.edu.
 
 Las contraseñas se generan al azar y se guardan en ``tests_e2e/.env.local``
 (ignorado por git) para cargarlas antes de lanzar las pruebas. Nunca se
 ejecuta contra producción: allí las cuentas se crean a mano.
 
-Uso:  python -m tests_e2e.setup_local [--load-users 10]
+Uso:  python -m tests_e2e.setup_local [--load-users 10] [--catalog]
 """
 
 import argparse
@@ -21,6 +24,56 @@ import requests
 from tests_e2e.config import load_config
 
 ENV_FILE = Path(__file__).parent / ".env.local"
+
+
+# Catálogo mínimo para las pruebas funcionales. Los títulos coinciden con obras
+# del banco de imágenes del frontend (frontend/src/data/works.ts).
+CATALOG = [
+    {
+        "artist": {"name": "Edward Hopper", "nationality": "American", "birth_year": 1882, "death_year": 1967},
+        "room": {"name": "Arte americano", "floor": 1, "description": "Arte de Estados Unidos."},
+        "artwork": {"title": "Nighthawks", "year": 1942, "technique": "Oil on canvas"},
+    },
+    {
+        "artist": {"name": "Grant Wood", "nationality": "American", "birth_year": 1891, "death_year": 1942},
+        "room": None,
+        "artwork": {"title": "American Gothic", "year": 1930, "technique": "Oil on beaverboard"},
+    },
+    {
+        "artist": {"name": "Claude Monet", "nationality": "French", "birth_year": 1840, "death_year": 1926},
+        "room": {"name": "Pintura y escultura europea", "floor": 1, "description": "Obras clásicas de Europa."},
+        "artwork": {"title": "Water Lilies", "year": 1906, "technique": "Oil on canvas"},
+    },
+    {
+        "artist": {"name": "Gustave Caillebotte", "nationality": "French", "birth_year": 1848, "death_year": 1894},
+        "room": None,
+        "artwork": {"title": "Paris Street; Rainy Day", "year": 1877, "technique": "Oil on canvas"},
+    },
+    {
+        "artist": {"name": "Georgia O'Keeffe", "nationality": "American", "birth_year": 1887, "death_year": 1986},
+        "room": {"name": "Arte moderno", "floor": 2, "description": "Arte de los siglos XIX y XX."},
+        "artwork": {"title": "Sky above Clouds IV", "year": 1965, "technique": "Oil on canvas"},
+    },
+]
+
+
+def _post(api: str, path: str, token: str, payload: dict) -> dict:
+    response = requests.post(
+        f"{api}{path}", json=payload, headers={"Authorization": f"Bearer {token}"}, timeout=15
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def _load_catalog(api: str, token: str) -> None:
+    """Crea el catálogo fijo. Las obras sin sala nueva van a la última sala creada."""
+    room_id = None
+    for entry in CATALOG:
+        artist = _post(api, "/artists", token, entry["artist"])
+        if entry["room"]:
+            room_id = _post(api, "/rooms", token, entry["room"])["id"]
+        _post(api, "/artworks", token, {**entry["artwork"], "artist_id": artist["id"], "room_id": room_id})
+    print(f"catálogo de prueba cargado: {len(CATALOG)} obras")
 
 
 def _password() -> str:
@@ -37,6 +90,9 @@ def _create(api: str, endpoint: str, username: str, password: str) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--load-users", type=int, default=10)
+    parser.add_argument(
+        "--catalog", action="store_true", help="carga un catálogo de prueba fijo por la API"
+    )
     args = parser.parse_args()
 
     cfg = load_config()
@@ -75,6 +131,9 @@ def main() -> int:
             print(f"loadtest-{i:02d}: {response.status_code} {response.text}", file=sys.stderr)
             return 1
     print(f"{args.load_users} usuarios de carga creados")
+
+    if args.catalog:
+        _load_catalog(cfg.api_url, token)
 
     ENV_FILE.write_text(
         "\n".join(
