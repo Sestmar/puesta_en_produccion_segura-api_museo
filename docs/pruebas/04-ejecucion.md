@@ -47,6 +47,9 @@ Los ejemplos usan PowerShell; en Bash basta con cambiar `$env:VAR="x"` por `expo
 
    Las contraseñas son aleatorias y se guardan en `tests_e2e/.env.local` (fuera de git).
 
+   Con `--catalog` crea además un catálogo fijo de 5 obras por la API, en lugar de usar
+   `app.seed`. Es lo que hace el pipeline de CI (ver [docs/ci/](../ci/README.md)).
+
 ## 4.3 Entorno de producción
 
 En el panel de administración de producción se crean a mano:

@@ -36,6 +36,6 @@ navegador ni red. Las pruebas de esta carpeta son una capa distinta y complement
 | Contra qué | La API en proceso | La aplicación desplegada (local y producción) |
 | Cubre el frontend | No | Sí |
 | Herramientas | pytest, TestClient | Selenium, Locust, requests |
-| En el CI | Sí (cobertura ≥ 90 %) | Se lanzan a mano contra un entorno levantado |
+| En el CI | Sí (cobertura ≥ 90 %) | Las funcionales sí (job `e2e`, ver [docs/ci/](../ci/README.md)); las de estrés se lanzan a mano |
 
 El código está en [`tests_e2e/`](../../tests_e2e/).
