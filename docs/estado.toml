@@ -1,0 +1,76 @@
+# Modelo del informe de estado (docs/estado.md).
+#
+# El informe NO se edita a mano: lo genera scripts/estado.py en el CI en cada push a main.
+# Para registrar una entrega nueva, añade un bloque [[entrega]] con:
+#   nombre    → texto corto (aparece en el diagrama; "\n" parte la línea)
+#   detalle   → descripción para la tabla
+#   evidencia → rutas que deben existir y no estar vacías. "ruta#Título" exige además
+#               que el archivo contenga ese encabezado Markdown
+#   jobs      → jobs del CI que deben estar en verde
+#   prs       → PR de GitHub asociados (opcional)
+# Mientras falte alguna evidencia o falle algún job, la entrega aparece como "Revisar"
+# con la lista de lo que falta.
+
+titulo = "Estado del proyecto"
+
+[[entrega]]
+nombre = "App distribuida\nFastAPI + React"
+detalle = "Aplicación distribuida: backend y frontend separados, registro seguro, 3 roles y JWT con refresco"
+evidencia = ["README.md#Requisitos de la práctica", "app/main.py", "frontend/src/main.tsx"]
+jobs = ["test", "quality", "frontend"]
+
+[[entrega]]
+nombre = "Despliegue\nVPS + Dokploy"
+detalle = "Despliegue en producción (VPS OVH, Dokploy, HTTPS) y copias de seguridad"
+evidencia = ["README.md#Despliegue en producción", "docs/backup-runbook.md", "Dockerfile", "frontend/Dockerfile"]
+jobs = ["images", "migrations"]
+
+[[entrega]]
+nombre = "Presupuesto\n4 nubes"
+detalle = "Presupuesto comparativo AWS / Azure / GCP / Render (USD y EUR)"
+evidencia = ["docs/presupuesto.md"]
+jobs = []
+
+[[entrega]]
+nombre = "Pruebas funcionales\ny de estrés"
+detalle = "Pruebas funcionales (Selenium) y de estrés (Selenium + Locust), en local y en producción"
+evidencia = ["docs/pruebas/README.md", "docs/pruebas/05-resultados.md", "tests_e2e/functional", "tests_e2e/stress"]
+jobs = ["e2e"]
+prs = [15, 16]
+
+[[entrega]]
+nombre = "CI de los tests"
+detalle = "Ejecución automática de los tests de backend, frontend y funcionales"
+evidencia = ["docs/ci/README.md", ".github/workflows/ci.yml"]
+jobs = ["test", "frontend", "e2e"]
+prs = [17]
+
+[[entrega]]
+nombre = "Análisis de\ndependencias"
+detalle = "Análisis de dependencias (Python, npm, imágenes Docker, SBOM) y Dependabot"
+evidencia = ["docs/dependencias/README.md", ".github/dependabot.yml"]
+jobs = ["dependencies", "images"]
+prs = [19, 29]
+
+[[entrega]]
+nombre = "Informe de\nestado automático"
+detalle = "Este informe: generado por el CI a partir de docs/estado.toml en cada push a main"
+evidencia = ["docs/estado.toml", "scripts/estado.py"]
+jobs = []
+prs = [30]
+
+# Mejoras que no pide ningún enunciado. Su estado se marca a mano: "hecho" u "opcional".
+[[mejora]]
+tarea = "Proteger `main` exigiendo los checks del CI"
+detalle = "Que nada llegue a `main` con el CI en rojo"
+estado = "opcional"
+
+[[mejora]]
+tarea = "Tests unitarios del frontend (Vitest)"
+detalle = "Hoy el frontend tiene análisis estático y E2E"
+estado = "opcional"
+
+[[mejora]]
+tarea = "Análisis estático de seguridad del código (Bandit / CodeQL)"
+detalle = "El análisis de dependencias no cubre el código propio"
+estado = "opcional"
