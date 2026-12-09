@@ -22,6 +22,10 @@ Las pruebas funcionales (Selenium) y de estrés (Selenium y Locust), ejecutadas 
 
 La ejecución automática de los tests de backend, frontend y funcionales en GitHub Actions está documentada en [docs/ci/](docs/ci/README.md).
 
+El análisis de dependencias (Python, npm e imágenes Docker) está documentado en [docs/dependencias/](docs/dependencias/README.md).
+
+**Estado del proyecto** (entregas, indicadores y lo que falta): [docs/estado.md](docs/estado.md).
+
 ## Requisitos de la práctica
 
 Cómo cumple el proyecto cada requisito de la aplicación distribuida:
