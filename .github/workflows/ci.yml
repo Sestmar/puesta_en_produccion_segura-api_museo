@@ -105,6 +105,77 @@ jobs:
           echo "$headers" | grep -qi '^x-frame-options: DENY'
           echo "$headers" | grep -qi '^x-content-type-options: nosniff'
           test "$(docker exec web id -u)" = 101
+      # Análisis de las imágenes finales (paquetes del SO + librerías empaquetadas).
+      # Acción fijada por SHA (v7.4.3): una etiqueta se puede mover, un commit no.
+      - name: Scan API image (Grype)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6
+        with:
+          image: museo-api:ci
+          output-format: table
+          severity-cutoff: high
+          only-fixed: true
+      - name: Scan frontend image (Grype)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6
+        with:
+          image: museo-frontend:ci
+          output-format: table
+          severity-cutoff: high
+          only-fixed: true
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install pip-audit
+        run: pip install pip-audit
+      - name: Audit Python dependencies (runtime, dev, e2e)
+        run: |
+          for req in requirements.txt requirements-dev.txt requirements-e2e.txt; do
+            echo "::group::pip-audit $req"
+            pip-audit --desc -r "$req"
+            echo "::endgroup::"
+          done
+      - name: Audit npm dependencies
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          # Lo que llega al navegador: cualquier vulnerabilidad conocida rompe el build.
+          npm audit --omit=dev --audit-level=low
+          # Herramientas de desarrollo y build: rompe a partir de severidad alta.
+          npm audit --audit-level=high
+      - name: Generate SBOMs (CycloneDX)
+        run: |
+          mkdir -p sbom
+          pip-audit -r requirements.txt -f cyclonedx-json -o sbom/python.cdx.json
+          (cd frontend && npm sbom --sbom-format cyclonedx --omit dev) > sbom/frontend.cdx.json
+      - name: Upload SBOMs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: sbom/
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Bloquea los PR que introducen dependencias con vulnerabilidades conocidas
+      # o con licencias incompatibles. Acción fijada por SHA (v5.0.1).
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
+        with:
+          fail-on-severity: moderate
+          deny-licenses: AGPL-3.0-only, AGPL-3.0-or-later, GPL-3.0-only, GPL-3.0-or-later
 
   security:
     runs-on: ubuntu-latest
@@ -112,13 +183,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - name: Audit dependencies
-        run: |
-          pip install pip-audit
-          pip-audit -r requirements.txt
       - name: Scan for leaked secrets
         uses: gitleaks/gitleaks-action@v3
         env:
