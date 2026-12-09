@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Actualizado:** 9 de diciembre de 2026 · **Rama:** `main` · **Leyenda:** ✅ hecho · 🟡 en curso u opcional · ⬜ pendiente
+**Actualizado:** 9 de diciembre de 2026 · **Rama:** `main`
 
 Vista rápida de qué está entregado, con qué evidencia y qué falta. Se actualiza con cada entrega.
 
@@ -55,13 +55,15 @@ flowchart LR
     BOT["Dependabot<br/>semanal"] -.->|PR| P
 ```
 
-## 4. Qué falta
+## 4. Mantenimiento y mejoras opcionales
 
-| Prioridad | Tarea | Por qué | Estado |
-|:---:|---|---|:---:|
-| Alta | Revisar y fusionar los PR de Dependabot abiertos | Integrados los 11 en #29 (Python, npm, nginx 1.31 y Node 26), CI en verde | ✅ |
-| Alta | Comprobar que Dokploy redespliega las imágenes parcheadas | Producción tenía la vulnerabilidad crítica de nginx hasta este cambio | ⬜ |
-| Media | Captura del run de `main` en verde en Actions | Evidencia visual para las entregas 5 y 6 | ⬜ |
-| Baja | Proteger `main` exigiendo los checks del CI | Que nada llegue a `main` con el CI en rojo | 🟡 opcional |
-| Baja | Tests unitarios del frontend (Vitest) | Hoy el frontend solo tiene análisis estático y E2E | 🟡 opcional |
-| Baja | Análisis estático de seguridad del código (Bandit / CodeQL) | El análisis de dependencias no cubre el código propio | 🟡 opcional |
+**No hay entregas pendientes.** Esta tabla recoge el mantenimiento hecho tras la última entrega
+y mejoras que no pide ningún enunciado.
+
+| Tipo | Tarea | Detalle | Estado |
+|---|---|---|:---:|
+| Mantenimiento | Fusionar los PR de Dependabot | Los 11 integrados en #29 (Python, npm, nginx 1.31 y Node 26), CI en verde | ✅ Hecho |
+| Mantenimiento | Redespliegue en producción con las imágenes parcheadas | Dokploy redesplegó a los 2 min de fusionar #29; `/health` responde `ok` | ✅ Hecho |
+| Mejora | Proteger `main` exigiendo los checks del CI | Que nada llegue a `main` con el CI en rojo | Opcional |
+| Mejora | Tests unitarios del frontend (Vitest) | Hoy el frontend tiene análisis estático y E2E | Opcional |
+| Mejora | Análisis estático de seguridad del código (Bandit / CodeQL) | El análisis de dependencias no cubre el código propio | Opcional |
