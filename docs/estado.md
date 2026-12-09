@@ -59,7 +59,7 @@ flowchart LR
 
 | Prioridad | Tarea | Por qué | Estado |
 |:---:|---|---|:---:|
-| Alta | Revisar y fusionar los PR de Dependabot abiertos (#11–#14, #18) | Actualizaciones de pip pendientes; ahora pasan por el análisis nuevo | ⬜ |
+| Alta | Revisar y fusionar los PR de Dependabot abiertos | Integrados los 11 en #29 (Python, npm, nginx 1.31 y Node 26), CI en verde | ✅ |
 | Alta | Comprobar que Dokploy redespliega las imágenes parcheadas | Producción tenía la vulnerabilidad crítica de nginx hasta este cambio | ⬜ |
 | Media | Captura del run de `main` en verde en Actions | Evidencia visual para las entregas 5 y 6 | ⬜ |
 | Baja | Proteger `main` exigiendo los checks del CI | Que nada llegue a `main` con el CI en rojo | 🟡 opcional |
