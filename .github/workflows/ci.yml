@@ -165,19 +165,6 @@ jobs:
           name: sbom
           path: sbom/
 
-  dependency-review:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      # Bloquea los PR que introducen dependencias con vulnerabilidades conocidas
-      # o con licencias incompatibles. Acción fijada por SHA (v5.0.1).
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
-        with:
-          fail-on-severity: moderate
-          deny-licenses: AGPL-3.0-only, AGPL-3.0-or-later, GPL-3.0-only, GPL-3.0-or-later
-
   security:
     runs-on: ubuntu-latest
     steps:

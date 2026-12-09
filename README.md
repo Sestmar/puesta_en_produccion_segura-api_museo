@@ -184,17 +184,16 @@ mypy app       # verificación de tipos estáticos
 
 ## Integración continua (GitHub Actions)
 
-`.github/workflows/ci.yml` ejecuta nueve jobs en paralelo sobre cada push a `main` y cada pull request:
+`.github/workflows/ci.yml` ejecuta ocho jobs en paralelo sobre cada push a `main` y cada pull request:
 
 1. **test**: suite completa del backend con umbral de cobertura (90 % de ramas)
 2. **quality**: `ruff check .` y `mypy app`
 3. **migrations**: `alembic upgrade head` → `downgrade base` → `upgrade head` contra PostgreSQL real, para verificar ambas direcciones de cada migración
 4. **images**: construcción de las imágenes Docker, prueba de humo (modo producción, `/docs` oculto, usuario no root, cabeceras de nginx) y escaneo de vulnerabilidades con Grype
 5. **dependencies**: `pip-audit` sobre todos los `requirements*.txt`, `npm audit` del frontend y SBOM CycloneDX
-6. **dependency-review**: solo en PRs, bloquea dependencias nuevas vulnerables o con licencias GPL/AGPL
-7. **security**: `gitleaks` para detectar secretos en todo el historial
-8. **frontend**: `npm run lint` (ESLint) y `npm run typecheck` (TypeScript)
-9. **e2e**: levanta el stack completo con Docker Compose en modo producción y ejecuta las 39 pruebas funcionales con Selenium y Chrome headless
+6. **security**: `gitleaks` para detectar secretos en todo el historial
+7. **frontend**: `npm run lint` (ESLint) y `npm run typecheck` (TypeScript)
+8. **e2e**: levanta el stack completo con Docker Compose en modo producción y ejecuta las 39 pruebas funcionales con Selenium y Chrome headless
 
 La automatización de los tests está documentada en detalle en [docs/ci/README.md](docs/ci/README.md).
 
@@ -324,7 +323,7 @@ docker-compose.yml  API + PostgreSQL con healthchecks
 requirements.txt      Dependencias de runtime
 requirements-dev.txt  Dependencias de runtime + pruebas
 tests/            256 pruebas (auth, registro público, OAuth Google, roles y migración de roles, favoritos, RBAC, sesiones, tope de sesiones, revocación de token, bloqueo, cambio de contraseña, gestión de usuarios, auditoría, consulta de auditoría, cadena de hash, ancla externa, retención, cabeceras y CSP, redirección HTTPS, límite de tasa global, proxy-aware, CRUD, límites)
-.github/workflows/ci.yml  CI: pruebas, ruff + mypy, migraciones en PostgreSQL, imágenes Docker + Grype, pip-audit, npm audit, dependency review y gitleaks, lint del frontend y pruebas funcionales con Selenium
+.github/workflows/ci.yml  CI: pruebas, ruff + mypy, migraciones en PostgreSQL, imágenes Docker + Grype, pip-audit, npm audit y gitleaks, lint del frontend y pruebas funcionales con Selenium
 ```
 
 ## Notas de producción
@@ -339,7 +338,7 @@ tests/            256 pruebas (auth, registro público, OAuth Google, roles y mi
 - Aplica las migraciones al desplegar con `alembic upgrade head` (el servicio de compose lo hace al arrancar).
 - Sustituye las credenciales de `POSTGRES_*` y el `SECRET_KEY` del `.env` antes de desplegar: `docker-compose.yml` no arranca sin `POSTGRES_PASSWORD` ni `SECRET_KEY` definidos, y en producción el arranque rechaza el `SECRET_KEY` de ejemplo.
 - Con `FORCE_HTTPS=true` (detrás del proxy que termina TLS) la API redirige HTTP → HTTPS. Ajustá `CONTENT_SECURITY_POLICY` si servís la UI de Swagger en un entorno donde `/docs` es accesible; la política estricta por defecto la bloquea.
-- El CI (`.github/workflows/ci.yml`) corre las pruebas de backend, frontend y funcionales (Selenium), el análisis de dependencias (`pip-audit`, `npm audit`, Grype sobre las imágenes y Dependency Review en los PRs) y un escaneo de secretos con gitleaks en cada push/PR.
+- El CI (`.github/workflows/ci.yml`) corre las pruebas de backend, frontend y funcionales (Selenium), el análisis de dependencias (`pip-audit`, `npm audit`, Grype sobre las imágenes) y un escaneo de secretos con gitleaks en cada push/PR.
 - El `docker-compose.yml` levanta Redis y apunta `RATELIMIT_STORAGE_URI` a él, de modo que el límite de tasa se comparte entre los workers del mismo servicio; en memoria (por proceso) es sólo para desarrollo local.
 - Detrás de un proxy inverso, define `TRUSTED_PROXIES` con las IPs del proxy cuyo `X-Forwarded-For` haya que confiar, para que el límite de tasa y los logs vean la IP real del cliente.
 - Mantén `uvicorn` detrás de un proxy inverso (nginx/Caddy) que también aplique HTTPS y límites de tamaño de solicitud.

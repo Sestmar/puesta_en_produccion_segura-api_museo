@@ -42,6 +42,13 @@ ARG VITE_API_URL
 # imagen la sustituye al arrancar (envsubst sobre /etc/nginx/templates).
 ENV API_ORIGIN=$VITE_API_URL
 
+# La imagen base puede ir por detrás de los parches de seguridad de Alpine
+# (p. ej. OpenSSL, curl o brotli). Grype lo detecta en el CI; aquí se aplican
+# y se vuelve al usuario sin privilegios de la imagen (UID 101).
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY security-headers.conf /etc/nginx/snippets/security-headers.conf

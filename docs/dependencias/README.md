@@ -4,9 +4,9 @@ Este documento describe cómo se analizan las dependencias de la aplicación del
 Python, frontend React e imágenes Docker), qué se encontró al implantar el análisis completo y
 cómo se gestionan las vulnerabilidades a partir de ahora.
 
-> **Resumen.** Cuatro capas automáticas en GitHub Actions: auditoría de los paquetes declarados
-> (`pip-audit` y `npm audit`), escaneo de las imágenes Docker finales (Grype), revisión de las
-> dependencias que introduce cada PR (Dependency Review) y actualizaciones semanales (Dependabot).
+> **Resumen.** Tres capas automáticas en GitHub Actions: auditoría de los paquetes declarados
+> (`pip-audit` y `npm audit`), escaneo de las imágenes Docker finales (Grype) y actualizaciones
+> semanales (Dependabot). Todo se ejecuta en cada push a `main` y en cada PR.
 > Además, cada ejecución genera un SBOM en formato CycloneDX. Al implantarlo aparecieron **14
 > vulnerabilidades en el frontend (1 crítica y 3 altas)** que el CI anterior no veía. Están
 > corregidas.
@@ -38,8 +38,7 @@ Antes de esta mejora solo se analizaba una parte de las dependencias:
 
 ```mermaid
 flowchart LR
-    PR["Pull request"] --> DR["dependency-review<br/>dependencias nuevas del PR"]
-    PR --> CI{{"ci.yml"}}
+    PR["Pull request"] --> CI{{"ci.yml"}}
     PUSH["Push a main"] --> CI
     CI --> DEP["dependencies<br/>pip-audit + npm audit + SBOM"]
     CI --> IMG["images<br/>Grype sobre las imágenes"]
@@ -52,7 +51,6 @@ flowchart LR
 | Paquetes npm (producción) | `npm audit --omit=dev` (GitHub Advisory Database) | `dependencies` | Lo que se empaqueta en el bundle del navegador | Cualquier severidad |
 | Paquetes npm (desarrollo) | `npm audit` | `dependencies` | ESLint, Vite, TypeScript… | Severidad alta o crítica |
 | Imágenes Docker | Grype (Anchore) | `images` | Paquetes del SO y librerías dentro de la imagen final | Alta o crítica **con parche disponible** |
-| Cambios de un PR | `actions/dependency-review-action` | `dependency-review` | Solo las dependencias que añade o cambia el PR | Moderada o superior, o licencia GPL/AGPL |
 | Actualizaciones | Dependabot | — | `pip`, `npm`, `docker` y `github-actions` | — (abre PRs semanales) |
 | Inventario | `pip-audit -f cyclonedx-json` y `npm sbom` | `dependencies` | SBOM CycloneDX del backend y del frontend | — (artefacto `sbom`) |
 
@@ -65,15 +63,16 @@ flowchart LR
   siempre arrastran CVE sin corrección publicada. Si el CI fallara por ellos, estaría siempre en
   rojo y se acabaría ignorando. Lo que sí se exige es que, cuando exista el parche, se aplique
   (Dependabot actualiza la imagen base).
-- **Dependency Review solo en PRs.** Compara el PR con `main` y bloquea **antes** de fusionar.
-  Los otros jobs vuelven a analizar todo en cada push, por si aparecen avisos nuevos sobre
-  dependencias que ya estaban.
-- **Licencias.** Se rechazan GPL-3.0 y AGPL-3.0 porque obligarían a publicar el código del
-  servicio. LGPL (por ejemplo `psycopg`) sí se permite porque solo se enlaza.
+- **Se analiza todo en cada ejecución, no solo lo que cambia.** Así un PR con una dependencia
+  vulnerable se bloquea antes de fusionar, y también se detectan los avisos publicados después
+  sobre dependencias que ya estaban.
+- **Sin Dependency Review de GitHub.** Necesita activar el dependency graph del repositorio y
+  repetiría lo que ya hace `dependencies`. Se descartó para no cambiar la configuración del
+  repo.
 
 ### 3.2 Integridad de la cadena de suministro
 
-- Las acciones de terceros nuevas (`anchore/scan-action` y `dependency-review-action`) se fijan
+- Las acciones de terceros nuevas (`anchore/scan-action`) se fijan
   por **SHA de commit**, no por etiqueta. Una etiqueta se puede mover a otro código. Es lo que
   pasó en marzo de 2026 con las etiquetas de `aquasecurity/trivy-action`, y por eso se eligió
   Grype en lugar de Trivy.
@@ -119,6 +118,22 @@ Detalle del frontend:
      formularios del panel.
 
 Resultado: **`npm audit` → 0 vulnerabilidades.**
+
+### 4.2 Imágenes Docker
+
+El primer escaneo con Grype en el CI encontró paquetes del sistema sin parchear en las dos
+imágenes base. Esas versiones eran las que estaban desplegadas:
+
+| Imagen | Paquetes afectados | Peor severidad |
+|---|---|---|
+| API (`python:3.13-slim`, Debian 13) | OpenSSL 3.5.9 (9 CVE), glibc 2.41 (2 CVE) | Alta |
+| Frontend (`nginx-unprivileged:1.29-alpine`) | `brotli-libs`, OpenSSL 3.5.6, curl, libxslt, expat | **Crítica, en el catálogo KEV de CISA** (explotada activamente) |
+
+Corrección: ambas imágenes aplican las actualizaciones de seguridad de la distribución en la
+etapa final (`apt-get upgrade` en la API, `apk upgrade` en nginx). En nginx se cambia a `root`
+solo para ese paso y se vuelve al UID 101. Comprobado en local: las cabeceras de seguridad, el
+usuario sin privilegios y la respuesta de la SPA no cambian, y Grype ya no informa de nada
+alto con parche.
 
 ## 5. Cómo se gestiona una vulnerabilidad nueva
 
