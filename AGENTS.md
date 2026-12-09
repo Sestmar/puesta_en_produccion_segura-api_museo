@@ -33,7 +33,11 @@
 1. **test** — `pytest` with coverage gate
 2. **quality** — `ruff check .` and `mypy app`
 3. **migrations** — against real Postgres: `alembic upgrade head` → `downgrade base` → `upgrade head`
-4. **security** — `pip-audit -r requirements.txt` and `gitleaks` (full history)
+4. **images** — Docker build + smoke test + Grype scan (high/critical with fix available)
+5. **dependencies** — `pip-audit` on all `requirements*.txt`, `npm audit` (prod: any severity; dev: high+), CycloneDX SBOM artifact
+6. **dependency-review** — PRs only; fails on moderate+ or GPL/AGPL licenses
+7. **security** — `gitleaks` (full history)
+8. **frontend** / **e2e** — ESLint + tsc; Selenium against the compose stack
 
 ## Production gotchas
 - **Docs hidden**: `ENVIRONMENT=production` returns 404 for `/docs`, `/redoc`, `/openapi.json`.

@@ -76,8 +76,10 @@ flowchart LR
     CI --> test["test<br/>pytest + cobertura"]
     CI --> quality["quality<br/>ruff + mypy"]
     CI --> mig["migrations<br/>Alembic en PostgreSQL"]
-    CI --> img["images<br/>build + smoke test Docker"]
-    CI --> sec["security<br/>pip-audit + gitleaks"]
+    CI --> img["images<br/>build + smoke test + Grype"]
+    CI --> dep["dependencies<br/>pip-audit + npm audit + SBOM"]
+    CI --> dr["dependency-review<br/>solo en PRs"]
+    CI --> sec["security<br/>gitleaks"]
     CI --> fe["frontend<br/>ESLint + tsc"]
     CI --> e2e["e2e<br/>Selenium sobre el stack completo"]
 ```
@@ -87,8 +89,10 @@ flowchart LR
 | `test` | Unitarias e integración del backend | ~50 s |
 | `quality` | Análisis estático (lint y tipos) del backend | ~25 s |
 | `migrations` | Migraciones de base de datos en ambos sentidos | ~40 s |
-| `images` | Construcción y prueba de humo de las imágenes Docker | ~1 min 40 s |
-| `security` | Dependencias vulnerables y secretos filtrados | ~25 s |
+| `images` | Construcción, prueba de humo y escaneo de las imágenes Docker | ~2 min |
+| `dependencies` | Dependencias vulnerables (Python y npm) y SBOM | ~1 min |
+| `dependency-review` | Dependencias nuevas de un PR (solo en PRs) | ~15 s |
+| `security` | Secretos filtrados | ~15 s |
 | `frontend` | Análisis estático del frontend | ~1 min 20 s |
 | `e2e` | Funcionales extremo a extremo | ~3 min 30 s |
 
@@ -309,7 +313,8 @@ Estos jobs ya existían antes de esta entrega y siguen ejecutándose junto a los
 | `quality` | `ruff check .` (lint) y `mypy app` (tipos) del backend |
 | `migrations` | Contra PostgreSQL real: `alembic upgrade head` → `downgrade base` → `upgrade head`. Comprueba que cada migración se aplica y se revierte |
 | `images` | Construye las imágenes de la API y del frontend. Comprueba que la API arranca en modo producción, responde en `/health/ready`, devuelve 404 en `/docs` y no se ejecuta como root (UID 1000). Comprueba también que nginx envía CSP, `X-Frame-Options: DENY` y `X-Content-Type-Options: nosniff` y no se ejecuta como root (UID 101) |
-| `security` | `pip-audit` (dependencias con vulnerabilidades conocidas) y `gitleaks` (secretos en todo el historial de git) |
+| `security` | `gitleaks` (secretos en todo el historial de git) |
+| `dependencies`, `dependency-review` y Grype en `images` | Análisis de dependencias, documentado en [docs/dependencias/README.md](../dependencias/README.md) |
 
 A esto se suma **Dependabot** ([`.github/dependabot.yml`](../../.github/dependabot.yml)), que
 abre PRs de actualización de dependencias. Cada uno de esos PRs pasa por este mismo pipeline

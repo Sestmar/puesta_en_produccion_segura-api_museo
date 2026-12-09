@@ -1,0 +1,171 @@
+# Análisis de dependencias
+
+Este documento describe cómo se analizan las dependencias de la aplicación del museo (backend
+Python, frontend React e imágenes Docker), qué se encontró al implantar el análisis completo y
+cómo se gestionan las vulnerabilidades a partir de ahora.
+
+> **Resumen.** Cuatro capas automáticas en GitHub Actions: auditoría de los paquetes declarados
+> (`pip-audit` y `npm audit`), escaneo de las imágenes Docker finales (Grype), revisión de las
+> dependencias que introduce cada PR (Dependency Review) y actualizaciones semanales (Dependabot).
+> Además, cada ejecución genera un SBOM en formato CycloneDX. Al implantarlo aparecieron **14
+> vulnerabilidades en el frontend (1 crítica y 3 altas)** que el CI anterior no veía. Están
+> corregidas.
+
+---
+
+## 1. Por qué hace falta
+
+Casi todo el código que se ejecuta en producción no lo hemos escrito nosotros: lo traen las
+dependencias. Una vulnerabilidad en una librería es una vulnerabilidad en la aplicación
+(OWASP Top 10 2021, **A06: Vulnerable and Outdated Components**). Además, las vulnerabilidades se
+publican **después** de instalar la librería, así que no basta con revisarlas una vez: hay que
+volver a comprobarlas de forma continua.
+
+## 2. Situación de partida
+
+Antes de esta mejora solo se analizaba una parte de las dependencias:
+
+| Superficie | Antes | Problema |
+|---|---|---|
+| Python runtime (`requirements.txt`) | `pip-audit` en CI | — |
+| Python dev y e2e (`requirements-dev.txt`, `requirements-e2e.txt`) | Sin analizar | Se ejecutan en el CI con acceso al código |
+| Frontend npm (`frontend/package-lock.json`) | **Sin analizar** | Es lo que llega al navegador del usuario |
+| Imágenes Docker (paquetes del SO de `python:3.13-slim` y `nginx-unprivileged`) | **Sin analizar** | Es lo que corre en el VPS |
+| Dependabot | `pip` y `github-actions` | Sin `npm` ni `docker` |
+| Dependencias nuevas en un PR | Sin control | Se detectaban después de fusionar, no antes |
+
+## 3. Herramientas y dónde se ejecutan
+
+```mermaid
+flowchart LR
+    PR["Pull request"] --> DR["dependency-review<br/>dependencias nuevas del PR"]
+    PR --> CI{{"ci.yml"}}
+    PUSH["Push a main"] --> CI
+    CI --> DEP["dependencies<br/>pip-audit + npm audit + SBOM"]
+    CI --> IMG["images<br/>Grype sobre las imágenes"]
+    BOT["Dependabot<br/>cada lunes"] -->|"abre PR"| PR
+```
+
+| Capa | Herramienta | Job | Qué analiza | Cuándo falla |
+|---|---|---|---|---|
+| Paquetes Python | `pip-audit` (base de datos PyPA / OSV) | `dependencies` | `requirements.txt`, `requirements-dev.txt`, `requirements-e2e.txt` | Cualquier vulnerabilidad conocida |
+| Paquetes npm (producción) | `npm audit --omit=dev` (GitHub Advisory Database) | `dependencies` | Lo que se empaqueta en el bundle del navegador | Cualquier severidad |
+| Paquetes npm (desarrollo) | `npm audit` | `dependencies` | ESLint, Vite, TypeScript… | Severidad alta o crítica |
+| Imágenes Docker | Grype (Anchore) | `images` | Paquetes del SO y librerías dentro de la imagen final | Alta o crítica **con parche disponible** |
+| Cambios de un PR | `actions/dependency-review-action` | `dependency-review` | Solo las dependencias que añade o cambia el PR | Moderada o superior, o licencia GPL/AGPL |
+| Actualizaciones | Dependabot | — | `pip`, `npm`, `docker` y `github-actions` | — (abre PRs semanales) |
+| Inventario | `pip-audit -f cyclonedx-json` y `npm sbom` | `dependencies` | SBOM CycloneDX del backend y del frontend | — (artefacto `sbom`) |
+
+### 3.1 Decisiones sobre los umbrales
+
+- **Producción, tolerancia cero; desarrollo, a partir de alta.** Una vulnerabilidad en el bundle
+  la puede explotar cualquier visitante. Una moderada en ESLint solo afecta a la máquina que
+  ejecuta el lint, así que bloquear el CI por ella generaría ruido sin reducir riesgo real.
+- **Imágenes: solo lo que tiene parche (`only-fixed`).** Las imágenes base de Debian y Alpine
+  siempre arrastran CVE sin corrección publicada. Si el CI fallara por ellos, estaría siempre en
+  rojo y se acabaría ignorando. Lo que sí se exige es que, cuando exista el parche, se aplique
+  (Dependabot actualiza la imagen base).
+- **Dependency Review solo en PRs.** Compara el PR con `main` y bloquea **antes** de fusionar.
+  Los otros jobs vuelven a analizar todo en cada push, por si aparecen avisos nuevos sobre
+  dependencias que ya estaban.
+- **Licencias.** Se rechazan GPL-3.0 y AGPL-3.0 porque obligarían a publicar el código del
+  servicio. LGPL (por ejemplo `psycopg`) sí se permite porque solo se enlaza.
+
+### 3.2 Integridad de la cadena de suministro
+
+- Las acciones de terceros nuevas (`anchore/scan-action` y `dependency-review-action`) se fijan
+  por **SHA de commit**, no por etiqueta. Una etiqueta se puede mover a otro código. Es lo que
+  pasó en marzo de 2026 con las etiquetas de `aquasecurity/trivy-action`, y por eso se eligió
+  Grype en lugar de Trivy.
+- En el CI, `npm ci --ignore-scripts` instala exactamente lo que fija `package-lock.json` sin
+  ejecutar scripts de instalación, que es la vía habitual de los paquetes maliciosos.
+- El SBOM deja constancia de qué versiones exactas había en cada ejecución. Si mañana se publica
+  un CVE, basta con buscar en el artefacto si estábamos afectados.
+
+## 4. Resultados al implantarlo (9 de diciembre de 2026)
+
+| Superficie | Resultado inicial |
+|---|---|
+| `requirements.txt` | 0 vulnerabilidades |
+| `requirements-dev.txt` | 0 vulnerabilidades |
+| `requirements-e2e.txt` | 0 vulnerabilidades |
+| Frontend npm (todo) | **14: 1 crítica, 3 altas, 10 moderadas** |
+| Frontend npm (solo producción) | **4: 3 altas, 1 moderada** |
+
+Detalle del frontend:
+
+| Severidad | Paquete | Tipo | Corrección |
+|---|---|---|---|
+| Crítica | `cross-spawn` 7.0.6 | Desarrollo (vía ESLint) | `npm audit fix` |
+| Alta | `react-router` / `react-router-dom` 7.18.4 | **Producción** | `npm audit fix` |
+| Alta | `zod` 3.25.76 ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): agotamiento de memoria al validar colecciones grandes) | **Producción** | Migración a zod 4.6.7 |
+| Moderada | `fast-uri` | Producción (transitiva) | `npm audit fix` |
+| Moderada | `eslint`, `typescript-eslint` y sus paquetes, `@eslint/config-array`, `minimatch` | Desarrollo | `npm audit fix` |
+
+### 4.1 Corrección
+
+1. `npm audit fix`: corrige las 13 que admitían una versión compatible dentro del rango semver.
+2. `zod` no tiene parche en la rama 3.x, así que se migró a **zod 4.6.7** (cambio de versión
+   mayor). Se verificó que:
+   - `npm run typecheck`, `npm run lint` y `npm run build` pasan sin cambios en el código.
+   - Los mensajes de error en castellano y las rutas de los `.refine` (por ejemplo, "Las
+     contraseñas no coinciden" en `confirm`) se mantienen, con una prueba directa contra la
+     versión instalada.
+   - `@hookform/resolvers` 5.x ya es compatible con zod 4.
+   - Diferencia de comportamiento: zod 4 ejecuta el `.refine` del objeto aunque algún campo
+     falle. No afecta a la interfaz, porque react-hook-form muestra el primer error de cada
+     campo.
+   - Las pruebas funcionales con Selenium (job `e2e`) cubren el registro, el login y los
+     formularios del panel.
+
+Resultado: **`npm audit` → 0 vulnerabilidades.**
+
+## 5. Cómo se gestiona una vulnerabilidad nueva
+
+```mermaid
+flowchart TD
+    A["Aviso nuevo<br/>(CI en rojo o PR de Dependabot)"] --> B{"¿Hay versión<br/>corregida?"}
+    B -->|Sí, compatible| C["Fusionar el PR de Dependabot<br/>o npm audit fix / subir el pin"]
+    B -->|Sí, versión mayor| D["Rama propia: actualizar,<br/>adaptar el código, CI completo"]
+    B -->|No| E{"¿Nos afecta<br/>realmente?"}
+    E -->|No| F["Ignorar el ID concreto con<br/>justificación documentada"]
+    E -->|Sí| G["Mitigar (configuración, WAF,<br/>quitar la dependencia)"]
+    C --> H["CI en verde → main → despliegue"]
+    D --> H
+    F --> H
+    G --> H
+```
+
+- Excepciones: se ignora **el ID concreto**, nunca el paquete entero (`pip-audit --ignore-vuln
+  GHSA-…`). La justificación se deja en el propio workflow.
+- Los PRs de Dependabot pasan por el pipeline completo (tests, E2E y análisis) antes de
+  fusionarse.
+
+## 6. Ejecutarlo en local
+
+```bash
+# Python
+pip install pip-audit
+pip-audit -r requirements.txt -r requirements-dev.txt -r requirements-e2e.txt
+
+# Frontend
+cd frontend
+npm audit --omit=dev        # producción
+npm audit                   # todo
+
+# Imágenes (con Docker en marcha)
+docker build -t museo-api:local .
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock anchore/grype museo-api:local --only-fixed
+
+# SBOM
+pip-audit -r requirements.txt -f cyclonedx-json -o python.cdx.json
+cd frontend && npm sbom --sbom-format cyclonedx --omit dev > frontend.cdx.json
+```
+
+## 7. Limitaciones
+
+- `pip-audit` y `npm audit` solo detectan vulnerabilidades **ya publicadas**. No sirven contra
+  los zero-day ni contra paquetes maliciosos que todavía no estén catalogados.
+- `only-fixed` en las imágenes deja pasar CVE sin parche. Es una decisión consciente (ver 3.1)
+  y queda visible en la tabla que Grype imprime en el log.
+- No se analiza código propio (SAST). Eso lo cubren `ruff`, `mypy` y ESLint solo en parte.
