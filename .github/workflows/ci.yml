@@ -115,6 +115,7 @@ jobs:
           severity-cutoff: high
           only-fixed: true
       - name: Scan frontend image (Grype)
+        if: success() || failure()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6
         with:
           image: museo-frontend:ci

@@ -23,6 +23,12 @@ ENV PATH="/opt/venv/bin:$PATH" \
 
 WORKDIR /app
 
+# La imagen base puede ir por detrás de los parches de seguridad de Debian
+# (p. ej. OpenSSL o glibc). Grype lo detecta en el CI; aquí se aplican.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=builder /opt/venv /opt/venv
 
 COPY alembic.ini .
