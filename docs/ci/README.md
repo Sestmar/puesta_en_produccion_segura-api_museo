@@ -162,7 +162,7 @@ frontend:
 | `npm run lint` | ESLint | Errores de JavaScript/React: hooks mal usados, variables no definidas, código inalcanzable… |
 | `npm run typecheck` | TypeScript (`tsc --noEmit`) | Errores de tipos en todo el código del frontend |
 
-- Se usa **Node 22**, la misma versión que la imagen Docker del frontend (`node:22-alpine`), para
+- Se usa **Node 26**, la misma versión que la imagen Docker del frontend (`node:26-alpine`), para
   que el CI compruebe lo mismo que luego se despliega.
 - La caché de npm se guarda según `package-lock.json`, así que las ejecuciones siguientes
   instalan más rápido.

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 
 ENV PNPM_HOME="" \
     NPM_CONFIG_FUND=0 \
@@ -35,7 +35,7 @@ COPY . .
 RUN npm run build
 
 # nginx sin root: escucha en 8080 y corre como el usuario nginx (uid 101).
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS prod
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS prod
 
 ARG VITE_API_URL
 # La plantilla de nginx la usa en connect-src de la CSP; el entrypoint de la
