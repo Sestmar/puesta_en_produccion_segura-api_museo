@@ -43,10 +43,10 @@ flowchart LR
 
 | Área | Indicador | Valor | ¿Cumple? |
 |---|---|---|:---:|
-| Backend | Tests y cobertura (≥ 90 %) | 282 tests, 0 fallidos, **94,1 %** de cobertura | ✅ |
+| Backend | Tests y cobertura (≥ 90 %) | 287 tests, 0 fallidos, **94,1 %** de cobertura | ✅ |
 | Backend | Lint y tipos (ruff + mypy) | sin errores | ✅ |
 | Frontend | Lint y tipos (ESLint + tsc) | sin errores | ✅ |
-| Funcionales | Selenium sobre el stack completo | 39 casos: 34 superados, 0 fallidos, 5 omitidos | ✅ |
+| Funcionales | Selenium sobre el stack completo | 39 casos: 37 superados, 0 fallidos, 2 omitidos | ✅ |
 | Dependencias | Vulnerabilidades conocidas (pip-audit + npm audit) | Python: **0** · npm producción: **0** · npm total: **0** (0 altas o críticas) | ✅ |
 | Imágenes | Grype: altas o críticas con parche | **0** en la API y el frontend | ✅ |
 | Secretos | gitleaks (todo el historial) | **0** secretos | ✅ |
