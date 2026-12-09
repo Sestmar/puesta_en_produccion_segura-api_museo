@@ -81,6 +81,7 @@ flowchart LR
     CI --> sec["security<br/>gitleaks"]
     CI --> fe["frontend<br/>ESLint + tsc"]
     CI --> e2e["e2e<br/>Selenium sobre el stack completo"]
+    CI -.->|al terminar| rep["report<br/>informe de estado"]
 ```
 
 | Job | Tipo de prueba | Duración aproximada |
@@ -93,6 +94,7 @@ flowchart LR
 | `security` | Secretos filtrados | ~15 s |
 | `frontend` | Análisis estático del frontend | ~1 min 20 s |
 | `e2e` | Funcionales extremo a extremo | ~3 min 30 s |
+| `report` | Genera [docs/estado.md](../estado.md) con el resultado de los demás (tras ellos) | ~20 s |
 
 Al ir en paralelo, el pipeline completo tarda lo que tarda el job más lento: unos **3 minutos y
 medio**.

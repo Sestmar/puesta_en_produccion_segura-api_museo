@@ -37,6 +37,7 @@
 5. **dependencies** — `pip-audit` on all `requirements*.txt`, `npm audit` (prod: any severity; dev: high+), CycloneDX SBOM artifact
 6. **security** — `gitleaks` (full history)
 7. **frontend** / **e2e** — ESLint + tsc; Selenium against the compose stack
+8. **report** — runs last (`if: always()`); `scripts/estado.py` regenerates `docs/estado.md` from `docs/estado.toml` + job results/artifacts and the bot commits it on push to `main`. Never hand-edit `docs/estado.md`; edit the model.
 
 ## Production gotchas
 - **Docs hidden**: `ENVIRONMENT=production` returns 404 for `/docs`, `/redoc`, `/openapi.json`.

@@ -1,69 +1,83 @@
 # Estado del proyecto
 
+> Generado automáticamente por [`scripts/estado.py`](../scripts/estado.py) en cada push a `main`, a partir del modelo [`docs/estado.toml`](estado.toml) y de los resultados del CI. No se edita a mano: para añadir una entrega, se añade al modelo.
+
 **Actualizado:** 9 de diciembre de 2026 · **Rama:** `main`
 
-Vista rápida de qué está entregado, con qué evidencia y qué falta. Se actualiza con cada entrega.
+**7 de 7 entregas completas** · nada pendiente
 
 ## 1. Entregas
 
 ```mermaid
 flowchart LR
-    A["App distribuida<br/>FastAPI + React"]:::ok --> B["Despliegue<br/>VPS + Dokploy"]:::ok
-    B --> C["Presupuesto<br/>4 nubes"]:::ok
-    C --> D["Pruebas funcionales<br/>y de estrés"]:::ok
-    D --> E["CI de los tests"]:::ok
-    E --> F["Análisis de<br/>dependencias"]:::ok
-    F --> G["Siguiente entrega"]:::todo
+    E1["App distribuida<br/>FastAPI + React"]:::ok
+    E2["Despliegue<br/>VPS + Dokploy"]:::ok
+    E3["Presupuesto<br/>4 nubes"]:::ok
+    E4["Pruebas funcionales<br/>y de estrés"]:::ok
+    E5["CI de los tests"]:::ok
+    E6["Análisis de<br/>dependencias"]:::ok
+    E7["Informe de<br/>estado automático"]:::ok
+    E1 --> E2
+    E2 --> E3
+    E3 --> E4
+    E4 --> E5
+    E5 --> E6
+    E6 --> E7
+    E7 --> NEXT["Siguiente entrega"]:::todo
     classDef ok fill:#d1fadf,stroke:#039855,color:#054f31
+    classDef warn fill:#fef0c7,stroke:#dc6803,color:#7a2e0e
     classDef todo fill:#f2f4f7,stroke:#98a2b3,color:#344054,stroke-dasharray:4 3
 ```
 
 | # | Entrega | Estado | Evidencia | PR |
-|---|---|:---:|---|---|
-| 1 | Aplicación distribuida (backend y frontend separados, registro seguro, 3 roles, JWT con refresco) | ✅ | [README](../README.md#requisitos-de-la-práctica) | — |
-| 2 | Despliegue en producción (VPS OVH, Dokploy, HTTPS) y copias de seguridad | ✅ | [README](../README.md#despliegue-en-producción), [runbook](backup-runbook.md) | — |
-| 3 | Presupuesto comparativo AWS / Azure / GCP / Render (USD y EUR) | ✅ | [presupuesto.md](presupuesto.md) | — |
-| 4 | Pruebas funcionales (Selenium) y de estrés (Selenium + Locust), local y producción | ✅ | [docs/pruebas](pruebas/README.md) | #15, #16 |
-| 5 | Ejecución automática de los tests (backend, frontend y E2E) | ✅ | [docs/ci](ci/README.md) | #17 |
-| 6 | Análisis de dependencias (Python, npm, imágenes Docker, SBOM) | ✅ | [docs/dependencias](dependencias/README.md) | #19 |
+|---|---|---|---|---|
+| 1 | Aplicación distribuida: backend y frontend separados, registro seguro, 3 roles y JWT con refresco | ✅ Completa | [README.md › Requisitos de la práctica](../README.md#requisitos-de-la-práctica), [app/main.py](../app/main.py), [frontend/src/main.tsx](../frontend/src/main.tsx) | — |
+| 2 | Despliegue en producción (VPS OVH, Dokploy, HTTPS) y copias de seguridad | ✅ Completa | [README.md › Despliegue en producción](../README.md#despliegue-en-producción), [docs/backup-runbook.md](backup-runbook.md), [Dockerfile](../Dockerfile), [frontend/Dockerfile](../frontend/Dockerfile) | — |
+| 3 | Presupuesto comparativo AWS / Azure / GCP / Render (USD y EUR) | ✅ Completa | [docs/presupuesto.md](presupuesto.md) | — |
+| 4 | Pruebas funcionales (Selenium) y de estrés (Selenium + Locust), en local y en producción | ✅ Completa | [docs/pruebas/README.md](pruebas/README.md), [docs/pruebas/05-resultados.md](pruebas/05-resultados.md), [tests_e2e/functional](../tests_e2e/functional), [tests_e2e/stress](../tests_e2e/stress) | #15, #16 |
+| 5 | Ejecución automática de los tests de backend, frontend y funcionales | ✅ Completa | [docs/ci/README.md](ci/README.md), [.github/workflows/ci.yml](../.github/workflows/ci.yml) | #17 |
+| 6 | Análisis de dependencias (Python, npm, imágenes Docker, SBOM) y Dependabot | ✅ Completa | [docs/dependencias/README.md](dependencias/README.md), [.github/dependabot.yml](../.github/dependabot.yml) | #19, #29 |
+| 7 | Este informe: generado por el CI a partir de docs/estado.toml en cada push a main | ✅ Completa | [docs/estado.toml](estado.toml), [scripts/estado.py](../scripts/estado.py) | #30 |
 
-## 2. Indicadores
+## 2. Indicadores del último push
 
-| Área | Indicador | Valor | Objetivo |
+| Área | Indicador | Valor | ¿Cumple? |
 |---|---|---|:---:|
-| Backend | Tests (pytest) | 258 tests, **94 %** de cobertura de ramas | ≥ 90 % ✅ |
-| Frontend | Lint + tipos | ESLint 0 errores, `tsc` sin errores | ✅ |
-| Funcionales | Selenium en CI | 39 casos: 37 superados, 2 omitidos (HTTPS y `/metrics`, solo aplican en producción) | ✅ |
-| Dependencias | `pip-audit` + `npm audit` | **0** vulnerabilidades (antes: 14 en el frontend, 1 crítica) | 0 ✅ |
-| Imágenes | Grype (alta/crítica con parche) | **0** (antes: OpenSSL, glibc y `brotli-libs` crítica en el catálogo KEV) | 0 ✅ |
-| Secretos | gitleaks (todo el historial) | 0 | 0 ✅ |
-| CI | Jobs en cada push y PR | 8, en paralelo, ~3,5 min | Todo en verde ✅ |
+| Backend | Tests y cobertura (≥ 90 %) | 282 tests, 0 fallidos, **94,1 %** de cobertura | ✅ |
+| Backend | Lint y tipos (ruff + mypy) | sin errores | ✅ |
+| Frontend | Lint y tipos (ESLint + tsc) | sin errores | ✅ |
+| Funcionales | Selenium sobre el stack completo | 39 casos: 34 superados, 0 fallidos, 5 omitidos | ✅ |
+| Dependencias | Vulnerabilidades conocidas (pip-audit + npm audit) | Python: **0** · npm producción: **0** · npm total: **0** (0 altas o críticas) | ✅ |
+| Imágenes | Grype: altas o críticas con parche | **0** en la API y el frontend | ✅ |
+| Secretos | gitleaks (todo el historial) | **0** secretos | ✅ |
+| CI | Jobs en verde | 8 de 8 | ✅ |
 
 ## 3. Pipeline de CI
 
 ```mermaid
 flowchart LR
     P["Push / PR"] --> CI{{"ci.yml"}}
-    CI --> T["test<br/>pytest ≥ 90 %"]
-    CI --> Q["quality<br/>ruff + mypy"]
-    CI --> M["migrations<br/>PostgreSQL"]
-    CI --> I["images<br/>smoke + Grype"]
-    CI --> D["dependencies<br/>pip/npm audit + SBOM"]
-    CI --> S["security<br/>gitleaks"]
-    CI --> F["frontend<br/>ESLint + tsc"]
-    CI --> E["e2e<br/>Selenium"]
+    CI --> test["test<br/>pytest + cobertura"]:::ok
+    CI --> quality["quality<br/>ruff + mypy"]:::ok
+    CI --> migrations["migrations<br/>Alembic en PostgreSQL"]:::ok
+    CI --> images["images<br/>smoke + Grype"]:::ok
+    CI --> dependencies["dependencies<br/>pip/npm audit + SBOM"]:::ok
+    CI --> security["security<br/>gitleaks"]:::ok
+    CI --> frontend["frontend<br/>ESLint + tsc"]:::ok
+    CI --> e2e["e2e<br/>Selenium"]:::ok
     BOT["Dependabot<br/>semanal"] -.->|PR| P
+    CI --> R["report<br/>este informe"]
+    classDef ok fill:#d1fadf,stroke:#039855,color:#054f31
+    classDef fail fill:#fee4e2,stroke:#d92d20,color:#7a271a
+    classDef unknown fill:#f2f4f7,stroke:#98a2b3,color:#344054
 ```
 
-## 4. Mantenimiento y mejoras opcionales
+## 4. Mejoras opcionales
 
-**No hay entregas pendientes.** Esta tabla recoge el mantenimiento hecho tras la última entrega
-y mejoras que no pide ningún enunciado.
+No las pide ningún enunciado. Su estado se marca a mano en el modelo.
 
-| Tipo | Tarea | Detalle | Estado |
-|---|---|---|:---:|
-| Mantenimiento | Fusionar los PR de Dependabot | Los 11 integrados en #29 (Python, npm, nginx 1.31 y Node 26), CI en verde | ✅ Hecho |
-| Mantenimiento | Redespliegue en producción con las imágenes parcheadas | Dokploy redesplegó a los 2 min de fusionar #29; `/health` responde `ok` | ✅ Hecho |
-| Mejora | Proteger `main` exigiendo los checks del CI | Que nada llegue a `main` con el CI en rojo | Opcional |
-| Mejora | Tests unitarios del frontend (Vitest) | Hoy el frontend tiene análisis estático y E2E | Opcional |
-| Mejora | Análisis estático de seguridad del código (Bandit / CodeQL) | El análisis de dependencias no cubre el código propio | Opcional |
+| Tarea | Detalle | Estado |
+|---|---|:---:|
+| Proteger `main` exigiendo los checks del CI | Que nada llegue a `main` con el CI en rojo | Opcional |
+| Tests unitarios del frontend (Vitest) | Hoy el frontend tiene análisis estático y E2E | Opcional |
+| Análisis estático de seguridad del código (Bandit / CodeQL) | El análisis de dependencias no cubre el código propio | Opcional |

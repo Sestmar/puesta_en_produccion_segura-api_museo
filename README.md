@@ -24,7 +24,7 @@ La ejecución automática de los tests de backend, frontend y funcionales en Git
 
 El análisis de dependencias (Python, npm e imágenes Docker) está documentado en [docs/dependencias/](docs/dependencias/README.md).
 
-**Estado del proyecto** (entregas, indicadores y lo que falta): [docs/estado.md](docs/estado.md).
+**Estado del proyecto** (entregas, indicadores y lo que falta): [docs/estado.md](docs/estado.md). Lo genera el CI en cada push a `main` a partir del modelo [docs/estado.toml](docs/estado.toml); para registrar una entrega nueva se añade al modelo.
 
 ## Requisitos de la práctica
 
@@ -188,7 +188,7 @@ mypy app       # verificación de tipos estáticos
 
 ## Integración continua (GitHub Actions)
 
-`.github/workflows/ci.yml` ejecuta ocho jobs en paralelo sobre cada push a `main` y cada pull request:
+`.github/workflows/ci.yml` ejecuta ocho jobs en paralelo sobre cada push a `main` y cada pull request, y un noveno (`report`) al final:
 
 1. **test**: suite completa del backend con umbral de cobertura (90 % de ramas)
 2. **quality**: `ruff check .` y `mypy app`

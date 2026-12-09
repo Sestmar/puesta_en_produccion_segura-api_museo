@@ -17,7 +17,14 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Run tests (with coverage gate)
-        run: pytest
+        run: pytest --junitxml=reports/junit.xml --cov-report=xml:reports/coverage.xml
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: reports/
+          if-no-files-found: ignore
 
   quality:
     runs-on: ubuntu-latest
@@ -164,6 +171,23 @@ jobs:
         with:
           name: sbom
           path: sbom/
+      # Informes en JSON para el job report (no deciden nada: el gate son los pasos de arriba).
+      - name: Export audit reports (JSON)
+        if: always()
+        run: |
+          mkdir -p audit
+          for req in requirements.txt requirements-dev.txt requirements-e2e.txt; do
+            pip-audit -r "$req" -f json -o "audit/pip-${req%.txt}.json" || true
+          done
+          (cd frontend && npm audit --json > ../audit/npm-all.json) || true
+          (cd frontend && npm audit --omit=dev --json > ../audit/npm-prod.json) || true
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: audit
+          path: audit/
+          if-no-files-found: ignore
 
   security:
     runs-on: ubuntu-latest
@@ -235,3 +259,44 @@ jobs:
       - name: Tear down
         if: always()
         run: $COMPOSE down -v
+
+  # Informe de estado (docs/estado.md): se genera con el resultado de todos los jobs.
+  # En los PR solo se muestra en el resumen del run; en push a main se actualiza el archivo.
+  report:
+    needs: [test, quality, migrations, images, dependencies, security, frontend, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: estado-report
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Download reports
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Generate status report
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          printf '%s' "$NEEDS" > needs.json
+          python scripts/estado.py --needs needs.json --artifacts artifacts \
+            --write --summary "$GITHUB_STEP_SUMMARY"
+      - name: Commit report to main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if git diff --quiet -- docs/estado.md; then
+            echo "Sin cambios en el informe."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/estado.md
+          git commit -m "docs(estado): actualizar el informe de estado [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
