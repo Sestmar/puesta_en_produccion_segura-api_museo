@@ -62,9 +62,9 @@ prs = [30]
 [[entrega]]
 nombre = "Versión móvil\nCapacitor"
 detalle = "App Android híbrida (Capacitor) sobre el mismo frontend; APK compilado en el CI"
-evidencia = ["docs/movil/README.md#2. Decisiones de seguridad", "docs/movil/README.md#4. Pruebas manuales", "frontend/capacitor.config.ts", "frontend/android/app/build.gradle", "app/routers/oauth.py"]
+evidencia = ["docs/movil/README.md#2. Decisiones de seguridad", "docs/movil/README.md#4. Pruebas manuales", "docs/movil/README.md#Demo en un móvil real", "docs/movil/media/demo-museo-movil.mp4", "frontend/capacitor.config.ts", "frontend/android/app/build.gradle", "app/routers/oauth.py"]
 jobs = ["android", "test"]
-prs = [40, 41, 42, 43]
+prs = [40, 41, 42, 43, 44, 45, 46]
 
 # Mejoras que no pide ningún enunciado. Su estado se marca a mano: "hecho" u "opcional".
 [[mejora]]

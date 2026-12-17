@@ -24,7 +24,7 @@ La ejecución automática de los tests de backend, frontend y funcionales en Git
 
 El análisis de dependencias (Python, npm e imágenes Docker) está documentado en [docs/dependencias/](docs/dependencias/README.md).
 
-La **versión móvil** es una app Android híbrida (Capacitor) construida sobre el mismo frontend, con login con Google mediante Custom Tabs y PKCE. El CI compila el APK en cada ejecución (job `android`, artefacto `museo-debug-apk`). Arquitectura, decisiones de seguridad, compilación y pruebas: [docs/movil/](docs/movil/README.md).
+La **versión móvil** es una app Android híbrida (Capacitor) construida sobre el mismo frontend, con login con Google mediante Custom Tabs y PKCE. El CI compila el APK en cada ejecución (job `android`, artefacto `museo-debug-apk`). Arquitectura, decisiones de seguridad, compilación y pruebas: [docs/movil/](docs/movil/README.md). **Demo en un móvil real:** [vídeo](docs/movil/media/demo-museo-movil.mp4) y [capturas](docs/movil/README.md#demo-en-un-móvil-real).
 
 **Estado del proyecto** (entregas, indicadores y lo que falta): [docs/estado.md](docs/estado.md). Lo genera el CI en cada push a `main` a partir del modelo [docs/estado.toml](docs/estado.toml); para registrar una entrega nueva se añade al modelo.
 

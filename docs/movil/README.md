@@ -4,6 +4,24 @@ Este documento describe cómo se ha construido la app Android del museo, qué de
 
 > **Resumen.** La app es **híbrida**: el mismo frontend React se empaqueta con [Capacitor](https://capacitorjs.com) y habla con la API de producción, que no ha cambiado de contrato. El refresh token sigue en una cookie `httpOnly` gracias a `CapacitorHttp`. Google se abre en Custom Tabs con PKCE. El CI compila el APK en cada ejecución. La web, su imagen Docker y la suite Selenium no cambian.
 
+## Demo en un móvil real
+
+Grabación de la app instalada en un teléfono Android, conectada a la API de producción (17/12/2026, 61 s, sin sonido):
+
+[![Capturas de la app en el móvil: portada, inicio de sesión, menú del usuario, obra guardada, Mi colección y salas](media/capturas-movil.png)](media/demo-museo-movil.mp4)
+
+**[▶ Ver el vídeo de la demo](media/demo-museo-movil.mp4)**
+
+El recorrido:
+
+1. Portada con los contadores de obras, artistas y salas, obras destacadas, salas, artistas y menú lateral, sin sesión.
+2. Catálogo de obras con filtros y ficha de una obra.
+3. Inicio de sesión con un usuario cliente (`pepe-indigena`): la cabecera muestra su menú (Mi colección, Mi cuenta, Cerrar sesión).
+4. Mi colección vacía; se guarda una obra desde su ficha («En mi colección») y aparece en Mi colección.
+5. Listado de salas con paginación.
+
+Todo se carga desde la API de producción, y la interfaz respeta la barra de estado y el ancho de la pantalla.
+
 ---
 
 ## 1. Arquitectura
@@ -129,21 +147,21 @@ Selenium no cubre el APK. Esta lista replica las suites funcionales (`tests_e2e/
 
 | # | Caso | Emulador | Móvil real |
 |---|---|:---:|:---:|
-| 1 | Catálogo público: obras, artistas y salas cargan desde producción | ✅ | ☐ |
-| 2 | Login con usuario y contraseña desde el formulario | ✅ | ☐ |
+| 1 | Catálogo público: obras, artistas y salas cargan desde producción | ✅ | ✅ |
+| 2 | Login con usuario y contraseña desde el formulario | ✅ | ✅ |
 | 3 | Refresh con rotación: dos refresh seguidos devuelven tokens distintos | ✅ | ☐ |
 | 4 | La sesión sobrevive a cerrar la app a la fuerza | ✅ | ☐ |
 | 5 | Logout: `/auth/me` y `/auth/refresh` devuelven 401 | ✅ | ☐ |
 | 6 | El refresh no es accesible desde JavaScript | ✅ | ☐ |
-| 7 | Mi colección: la página carga con sesión iniciada | ✅ | ☐ |
+| 7 | Mi colección: la página carga con sesión iniciada | ✅ | ✅ |
 | 8 | Añadir y quitar una obra de Mi colección | ☐ | ☐ |
 | 9 | Registro desde la pantalla de la app | ☐ | ☐ |
 | 10 | Panel de administración con un usuario admin | ☐ | ☐ |
 | 11 | Botón atrás: navega por el historial y, en la raíz, sale | ✅ | ☐ |
 | 12 | Compartir una obra abre la hoja del sistema con el enlace web | ✅ | ☐ |
 | 13 | CSP activa y sin violaciones en logcat | ✅ | ☐ |
-| 14 | Zonas seguras: la cabecera no queda bajo la barra de estado | ✅ | ☐ |
-| 15 | Ninguna página desborda en horizontal a 360 dp | ✅ | ☐ |
+| 14 | Zonas seguras: la cabecera no queda bajo la barra de estado | ✅ | ✅ |
+| 15 | Ninguna página desborda en horizontal a 360 dp | ✅ | ✅ |
 | 16 | El build de producción bloquea HTTP en claro | ✅ | ☐ |
 | 17 | Google: el botón abre Custom Tabs sin `disallowed_useragent` | ✅ | ☐ |
 | 18 | Google: cancelar vuelve a la app con un error | ✅ | ☐ |
@@ -156,5 +174,5 @@ Selenium no cubre el APK. Esta lista replica las suites funcionales (`tests_e2e/
 
 ## 5. Pendiente
 
-- Repetir la lista en un móvil real y adjuntar capturas.
+- Completar en el móvil real los casos que no aparecen en la [demo](#demo-en-un-móvil-real): la demo cubre los casos 1, 2, 7, 14 y 15. Del caso 8 muestra cómo se añade una obra a Mi colección, pero no cómo se quita.
 - Comprobar en la consola de Firebase el fallo forzado y la primera distribución.
