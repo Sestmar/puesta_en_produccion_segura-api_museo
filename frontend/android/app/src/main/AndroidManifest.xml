@@ -24,6 +24,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Vuelta del login con Google (Custom Tabs). El código que llega
+                 aquí solo se puede canjear con el verifier PKCE de esta app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="es.museo.app" android:host="oauth" />
+            </intent-filter>
+
         </activity>
 
         <provider

@@ -59,6 +59,35 @@ class AuthSession(Base):
     user: Mapped["User"] = relationship()
 
 
+class MobileOAuthCode(Base):
+    """One-time code that hands a Google login over to the mobile app.
+
+    Only the SHA-256 of the code is stored. It is bound to the PKCE challenge the
+    app sent when it started the flow, expires in seconds and is burned on the
+    first redemption attempt, right or wrong.
+    """
+
+    __tablename__ = "mobile_oauth_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, index=True, nullable=False
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    challenge: Mapped[str] = mapped_column(String(43), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped["User"] = relationship()
+
+
 class AuditLog(Base):
     __tablename__ = "audit_logs"
 

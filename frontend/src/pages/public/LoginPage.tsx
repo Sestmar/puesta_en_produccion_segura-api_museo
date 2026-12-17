@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useGoogleLoginEnabled } from "@/hooks/queries";
 import { isApiError } from "@/lib/api/client";
 import { GOOGLE_LOGIN_URL } from "@/lib/env";
+import { isNative } from "@/lib/platform";
 import { imageForSeed } from "@/lib/images";
 import { CatalogImage } from "@/components/common/CatalogImage";
 
@@ -216,11 +217,31 @@ export function LoginPage() {
                 <span className="h-px flex-1 bg-white/10" />
               </div>
 
-              <Button asChild variant="secondary" size="lg" className="mt-6 w-full">
-                <a href={GOOGLE_LOGIN_URL}>
+              {isNative() ? (
+                // En la app, Google se abre en Custom Tabs: no admite un WebView.
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  className="mt-6 w-full"
+                  onClick={() => {
+                    setServerError(null);
+                    void import("@/lib/mobileOAuth")
+                      .then(({ startGoogleLogin }) => startGoogleLogin())
+                      .catch(() =>
+                        setServerError("No se pudo abrir el inicio de sesión con Google."),
+                      );
+                  }}
+                >
                   <GoogleIcon /> Continuar con Google
-                </a>
-              </Button>
+                </Button>
+              ) : (
+                <Button asChild variant="secondary" size="lg" className="mt-6 w-full">
+                  <a href={GOOGLE_LOGIN_URL}>
+                    <GoogleIcon /> Continuar con Google
+                  </a>
+                </Button>
+              )}
             </>
           ) : null}
 

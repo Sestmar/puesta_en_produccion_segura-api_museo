@@ -180,6 +180,7 @@ Decisiones de seguridad:
 - El build que se distribuye solo admite HTTPS (`cleartext` desactivado).
 - Sin copias de seguridad (`allowBackup="false"` y `data_extraction_rules.xml`), para que el almacén de cookies no salga del teléfono.
 - El keystore de firma y `google-services.json` nunca se versionan.
+- Login con Google: Google no admite un WebView, así que se abre en Custom Tabs (`@capacitor/browser`) con un reto PKCE. El backend vuelve a `es.museo.app://oauth` con un código de un solo uso que caduca a los 60 s, y solo la app que tiene el `verifier` puede canjearlo en `POST /auth/google/mobile/exchange`. Así, otra app que intercepte el enlace no puede usar el código (RFC 8252 §7.1).
 
 ## Flujo de autenticación
 

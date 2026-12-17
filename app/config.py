@@ -73,6 +73,10 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     google_client_secret: str | None = None
     google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
+    # Fixed (never client-supplied) URI where the mobile app receives the one-time
+    # code after Google sign-in. Reverse-domain private-use scheme (RFC 8252 7.1).
+    mobile_oauth_redirect_uri: str = "es.museo.app://oauth"
+    mobile_oauth_code_ttl_seconds: int = 60
 
     @field_validator("trusted_proxies", "metrics_allowed_networks")
     @classmethod

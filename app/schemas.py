@@ -72,6 +72,16 @@ class TokenOut(BaseModel):
     token_type: str = "bearer"
 
 
+class MobileOAuthExchange(BaseModel):
+    """One-time code from the Google callback plus the app's PKCE verifier."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(min_length=20, max_length=128)
+    # RFC 7636: 43-128 characters from the unreserved set.
+    verifier: str = Field(min_length=43, max_length=128, pattern=r"^[A-Za-z0-9._~-]+$")
+
+
 class TokenPairOut(BaseModel):
     access_token: str
     refresh_token: str
