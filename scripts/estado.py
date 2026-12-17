@@ -40,6 +40,7 @@ JOBS: dict[str, str] = {
     "security": "gitleaks",
     "frontend": "ESLint + tsc",
     "e2e": "Selenium",
+    "android": "APK Capacitor",
 }
 
 MONTHS = (
