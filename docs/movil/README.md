@@ -154,9 +154,11 @@ Selenium no cubre el APK. Esta lista replica las suites funcionales (`tests_e2e/
 | 23 | Crashlytics: un fallo forzado (`adb shell am crash es.museo.app`) aparece en la consola | ☐ | ☐ |
 | 24 | App Distribution: el verificador recibe el aviso e instala el APK | ☐ | ☐ |
 
-## 5. Capturas
+## 5. Vídeo y capturas
 
-Tomadas del vídeo de demostración (61 s) grabado en el móvil real con el APK release. El vídeo no se versiona por su tamaño (17 MB) y se entrega aparte.
+**[Vídeo de demostración completo](demo-museo-movil.mp4)** (61 s, 17 MB, sin cortes): grabado en el móvil real con el APK release. Recorre el inicio, los artistas, las obras con sus filtros, la ficha de una obra, el login con un usuario cliente, Mi colección y las salas.
+
+Capturas tomadas del mismo vídeo:
 
 | Inicio | Obras | Ficha de obra | Sesión de cliente | Mi colección |
 |---|---|---|---|---|
