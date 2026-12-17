@@ -13,7 +13,8 @@ android {
     defaultConfig {
         applicationId "es.museo.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        // El CI pasa el número de ejecución para que cada APK sea una versión nueva.
+        versionCode((System.getenv("MUSEO_VERSION_CODE") ?: "1").toInteger())
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -22,8 +23,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Firma de release: el keystore nunca está en el repo. El CI lo decodifica
+    // desde un secreto y pasa la ruta y las contraseñas por entorno. Sin esas
+    // variables, assembleRelease genera un APK sin firmar.
+    def releaseKeystore = System.getenv("MUSEO_KEYSTORE_PATH")
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("MUSEO_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("MUSEO_KEY_ALIAS")
+                keyPassword System.getenv("MUSEO_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

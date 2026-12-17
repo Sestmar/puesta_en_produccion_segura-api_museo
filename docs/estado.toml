@@ -59,6 +59,13 @@ evidencia = ["docs/estado.toml", "scripts/estado.py"]
 jobs = []
 prs = [30]
 
+[[entrega]]
+nombre = "Versión móvil\nCapacitor"
+detalle = "App Android híbrida (Capacitor) sobre el mismo frontend; APK compilado en el CI"
+evidencia = ["frontend/README.md#App Android (Capacitor)", "frontend/capacitor.config.ts", "frontend/android/app/build.gradle"]
+jobs = ["android"]
+prs = [40, 41]
+
 # Mejoras que no pide ningún enunciado. Su estado se marca a mano: "hecho" u "opcional".
 [[mejora]]
 tarea = "Proteger `main` exigiendo los checks del CI"

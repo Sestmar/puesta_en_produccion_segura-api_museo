@@ -260,10 +260,93 @@ jobs:
         if: always()
         run: $COMPOSE down -v
 
+  # App Android (Capacitor): APK de debug en cada ejecución y, en main, release
+  # firmado si existe el secreto del keystore.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      MUSEO_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: frontend/android/**/*.gradle*
+      - name: Install dependencies
+        run: npm ci
+      - name: Build web bundle (mobile mode)
+        run: npm run build:mobile
+      # Un APK que apunte a localhost o al emulador no sirve a nadie: se corta aquí.
+      - name: Check API URL in bundle
+        run: |
+          if grep -rqE "10\.0\.2\.2|localhost:8001|127\.0\.0\.1" dist/assets/; then
+            echo "::error::El bundle móvil apunta a una API local"
+            exit 1
+          fi
+          grep -rq "https://museo-api.37.187.219.34.sslip.io" dist/assets/
+          grep -q 'http-equiv="Content-Security-Policy"' dist/index.html
+      - name: Sync Capacitor
+        run: npx cap sync android
+      # `cap sync` con CAP_LOCAL_API=1 (emulador) genera un network_security_config
+      # que permite HTTP en claro. Nunca debe llegar a un APK distribuible.
+      - name: Check no cleartext traffic
+        run: |
+          if grep -rqE 'cleartextTrafficPermitted="true"|usesCleartextTraffic="true"' android/app/src/main; then
+            echo "::error::El proyecto Android permite tráfico HTTP en claro"
+            exit 1
+          fi
+      - name: Assemble debug APK
+        working-directory: frontend/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: museo-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+      - name: Assemble signed release APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: frontend/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          MUSEO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MUSEO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          MUSEO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::notice::Sin secreto ANDROID_KEYSTORE_BASE64: se omite el release firmado"
+            exit 0
+          fi
+          export MUSEO_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$MUSEO_KEYSTORE_PATH"
+          ./gradlew assembleRelease --no-daemon
+          rm -f "$MUSEO_KEYSTORE_PATH"
+          "$ANDROID_HOME"/build-tools/*/apksigner verify app/build/outputs/apk/release/app-release.apk 2>/dev/null \
+            || "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner" verify app/build/outputs/apk/release/app-release.apk
+      - name: Upload release APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: museo-release-apk
+          path: frontend/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+          if-no-files-found: ignore
+
   # Informe de estado (docs/estado.md): se genera con el resultado de todos los jobs.
   # En los PR solo se muestra en el resumen del run; en push a main se actualiza el archivo.
   report:
-    needs: [test, quality, migrations, images, dependencies, security, frontend, e2e]
+    needs: [test, quality, migrations, images, dependencies, security, frontend, e2e, android]
     if: always()
     runs-on: ubuntu-latest
     permissions:
