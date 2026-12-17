@@ -1,0 +1,145 @@
+# Versión móvil (Android con Capacitor)
+
+Este documento describe cómo se ha construido la app Android del museo, qué decisiones de seguridad se tomaron y cómo se compila y se prueba.
+
+> **Resumen.** La app es **híbrida**: el mismo frontend React se empaqueta con [Capacitor](https://capacitorjs.com) y habla con la API de producción, que no ha cambiado de contrato. El refresh token sigue en una cookie `httpOnly` gracias a `CapacitorHttp`. Google se abre en Custom Tabs con PKCE. El CI compila el APK en cada ejecución. La web, su imagen Docker y la suite Selenium no cambian.
+
+---
+
+## 1. Arquitectura
+
+```text
+┌───────────────────────── APK (es.museo.app) ─────────────────────────┐
+│  WebView (https://localhost)                                         │
+│    React + Vite (build --mode mobile)                                │
+│    CSP en <meta> · viewport-fit=cover                                │
+│        │ fetch()                                                     │
+│        ▼                                                             │
+│  CapacitorHttp (capa nativa) ── CookieManager privado (refresh)      │
+│  Plugins: App · SplashScreen · Share · Browser · SystemBars (core)   │
+└────────┬───────────────────────────────────────────────┬─────────────┘
+         │ HTTPS                                         │ Custom Tabs
+         ▼                                               ▼
+  API FastAPI (VPS, Dokploy)  ◀── callback de Google ── accounts.google.com
+  https://museo-api.37.187.219.34.sslip.io
+```
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Configuración de Capacitor | `frontend/capacitor.config.ts` | `appId`, `CapacitorHttp`, barras del sistema y splash |
+| Build móvil | `frontend/vite.config.ts` (`--mode mobile`) | Fija la URL de la API, inyecta la CSP y `viewport-fit=cover` |
+| Detección de plataforma | `frontend/src/lib/platform.ts` | `isNative()`: único punto que decide qué es específico del móvil |
+| Integración con Android | `frontend/src/lib/native.ts` | Botón atrás, barras, splash y enlaces `es.museo.app://` |
+| Login con Google | `frontend/src/lib/mobileOAuth.ts` + `app/routers/oauth.py` | Custom Tabs, PKCE y código de un solo uso |
+| Proyecto nativo | `frontend/android/` | Proyecto Gradle versionado (sin keystore ni `google-services.json`) |
+| CI | job `android` en `.github/workflows/ci.yml` | APK de debug en cada ejecución y release firmado en `main` |
+
+## 2. Decisiones de seguridad
+
+### 2.1 Refresh token: cookie `httpOnly` sin cambiar el backend
+
+El WebView carga la app desde `https://localhost` y la API vive en otro dominio. Con `SameSite=Lax`, el navegador no envía la cookie en un `fetch` entre sitios distintos. Se evaluaron dos opciones:
+
+| Opción | Resultado |
+|---|---|
+| **A. `CapacitorHttp`** (elegida) | Las peticiones salen por la capa nativa y la cookie se guarda en el almacén privado de la app. JavaScript no la ve. No hay CORS. Rotación y detección de reutilización intactas |
+| B. Refresh en el cuerpo + Keystore | Endpoints nuevos y el token pasaría por JavaScript (un XSS podría leerlo) |
+
+La fase 0 lo validó en el emulador: login, dos refresh seguidos con tokens distintos (la cookie rotada sustituye a la vieja), persistencia tras cerrar la app a la fuerza y logout que invalida el access y el refresh. `CapacitorCookies` **no** se activa: no hace falta y expondría cookies a `document.cookie`.
+
+### 2.2 CSP sin nginx
+
+En el APK no hay cabeceras HTTP. El plugin de Vite inyecta la misma política que `frontend/security-headers.conf` como `<meta>`, con `connect-src` limitado a la API. La única diferencia es `frame-ancestors`, que no se admite en una `<meta>` (y un WebView no se puede incrustar). El `index.html` de la web no cambia.
+
+### 2.3 Solo HTTPS
+
+`cleartext` solo se activa con `CAP_LOCAL_API=1`, para el emulador contra la API local. Ese sync genera un `network_security_config.xml` que permite HTTP. El job `android` del CI falla si encuentra `cleartextTrafficPermitted="true"` o `usesCleartextTraffic="true"`, así que nunca puede llegar a un APK distribuible.
+
+### 2.4 Sin copias de seguridad
+
+`android:allowBackup="false"` y `data_extraction_rules.xml` excluyen todos los datos de la copia en la nube y de la transferencia entre dispositivos. El almacén de cookies contiene el refresh token y no debe salir del teléfono.
+
+### 2.5 Login con Google: Custom Tabs + PKCE
+
+Google bloquea el login dentro de un WebView (`disallowed_useragent`). El flujo móvil:
+
+1. La app genera un `verifier` aleatorio (48 bytes) y abre `/auth/google/login?client=mobile&challenge=BASE64URL(SHA256(verifier))` en Custom Tabs.
+2. El reto viaja firmado (HMAC) dentro del `state`. La cookie `oauth_state` sigue protegiendo contra el CSRF del login.
+3. El callback no pone cookie. Redirige a `es.museo.app://oauth?code=…` con un código de un solo uso que caduca a los 60 s. En la base de datos solo se guarda su hash.
+4. La app canjea `code + verifier` en `POST /auth/google/mobile/exchange` y recibe una sesión normal.
+
+| Ataque | Defensa |
+|---|---|
+| Otra app registra `es.museo.app://` e intercepta el código | Sin el `verifier` no puede canjearlo, y su intento quema el código |
+| Reenviar un código ya usado | Canje atómico (`UPDATE … WHERE used_at IS NULL`) |
+| Probar varios `verifier` | Cualquier intento consume el código |
+| Cambiar el reto dentro del `state` | La firma HMAC deja de coincidir (400) |
+| Usuario desactivado tras el callback | El canje lo comprueba otra vez (400) |
+| Open redirect | La URI de vuelta es fija en la configuración (`mobile_oauth_redirect_uri`) |
+
+Se usa un esquema privado con nombre de dominio invertido (RFC 8252 §7.1) en lugar de un App Link verificado. Un App Link exige publicar la huella de la clave de firma de release, que aún no existe. Cuando exista, basta con cambiar `MOBILE_OAUTH_REDIRECT_URI`, servir `assetlinks.json` y añadir `autoVerify` al intent filter.
+
+### 2.6 Secretos
+
+| Secreto | Dónde vive |
+|---|---|
+| Keystore de firma (`ANDROID_KEYSTORE_BASE64`, contraseñas y alias) | Secretos de GitHub. El CI lo decodifica en `$RUNNER_TEMP` y lo borra tras firmar |
+| `google-services.json` (fase 5) | Secreto de GitHub. Ignorado en `.gitignore` desde la fase 1 |
+
+## 3. Compilar
+
+Requisitos: Android Studio (SDK y emulador), JDK 21 y **Node ≥ 24** (lo exige el CLI de Capacitor 9).
+
+```bash
+cd frontend
+npm ci
+npm run build:mobile            # API de producción
+npm run cap:sync                # copia dist/ al proyecto Android
+cd android && ./gradlew assembleDebug
+```
+
+Contra la API local desde el emulador (`10.0.2.2` es el host), con `REFRESH_COOKIE_SECURE=false` en el `.env` del backend:
+
+```bash
+VITE_API_URL=http://10.0.2.2:8001 npm run build:mobile
+CAP_LOCAL_API=1 npm run cap:sync   # antes de hacer commit, vuelve a ejecutar cap:sync sin la variable
+```
+
+Para probar Google en local hay que usar `adb reverse tcp:8001 tcp:8001` y `VITE_API_URL=http://localhost:8001`, porque la `redirect_uri` de desarrollo es `localhost`.
+
+Release firmado: el CI lo genera en cada push a `main` si existen los secretos. En local, exporta `MUSEO_KEYSTORE_PATH`, `MUSEO_KEYSTORE_PASSWORD`, `MUSEO_KEY_ALIAS` y `MUSEO_KEY_PASSWORD` y ejecuta `./gradlew assembleRelease`.
+
+## 4. Pruebas manuales
+
+Selenium no cubre el APK. Esta lista replica las suites funcionales (`tests_e2e/functional/test_01` a `test_06`) y añade casos propios del móvil. Resultados en el emulador (Android 16, WebView Chromium 144):
+
+| # | Caso | Emulador | Móvil real |
+|---|---|:---:|:---:|
+| 1 | Catálogo público: obras, artistas y salas cargan desde producción | ✅ | ☐ |
+| 2 | Login con usuario y contraseña desde el formulario | ✅ | ☐ |
+| 3 | Refresh con rotación: dos refresh seguidos devuelven tokens distintos | ✅ | ☐ |
+| 4 | La sesión sobrevive a cerrar la app a la fuerza | ✅ | ☐ |
+| 5 | Logout: `/auth/me` y `/auth/refresh` devuelven 401 | ✅ | ☐ |
+| 6 | El refresh no es accesible desde JavaScript | ✅ | ☐ |
+| 7 | Mi colección: la página carga con sesión iniciada | ✅ | ☐ |
+| 8 | Añadir y quitar una obra de Mi colección | ☐ | ☐ |
+| 9 | Registro desde la pantalla de la app | ☐ | ☐ |
+| 10 | Panel de administración con un usuario admin | ☐ | ☐ |
+| 11 | Botón atrás: navega por el historial y, en la raíz, sale | ✅ | ☐ |
+| 12 | Compartir una obra abre la hoja del sistema con el enlace web | ✅ | ☐ |
+| 13 | CSP activa y sin violaciones en logcat | ✅ | ☐ |
+| 14 | Zonas seguras: la cabecera no queda bajo la barra de estado | ✅ | ☐ |
+| 15 | Ninguna página desborda en horizontal a 360 dp | ✅ | ☐ |
+| 16 | El build de producción bloquea HTTP en claro | ✅ | ☐ |
+| 17 | Google: el botón abre Custom Tabs sin `disallowed_useragent` | ✅ | ☐ |
+| 18 | Google: cancelar vuelve a la app con un error | ✅ | ☐ |
+| 19 | Google: el código entregado por el enlace inicia la sesión | ✅ | ☐ |
+| 20 | Google: login completo con una cuenta real | ☐ | ☐ |
+| 21 | App en segundo plano más de 30 min: el refresh renueva el access | ☐ | ☐ |
+| 22 | El APK release (R8) arranca y no es depurable | ✅ | ☐ |
+
+## 5. Pendiente
+
+- Repetir la lista en un móvil real y adjuntar capturas.
+- Crear los secretos de firma en GitHub para que `main` publique el APK release.
+- Fase 5 (Firebase): Crashlytics y App Distribution; las notificaciones push con FCM son opcionales.
