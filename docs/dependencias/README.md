@@ -5,11 +5,12 @@ Python, frontend React e imágenes Docker), qué se encontró al implantar el an
 cómo se gestionan las vulnerabilidades a partir de ahora.
 
 > **Resumen.** Tres capas automáticas en GitHub Actions: auditoría de los paquetes declarados
-> (`pip-audit` y `npm audit`), escaneo de las imágenes Docker finales (Grype) y actualizaciones
+> (`pip-audit` y `npm audit`), escaneo de las imágenes Docker finales (Grype y Trivy) y actualizaciones
 > semanales (Dependabot). Todo se ejecuta en cada push a `main` y en cada PR.
 > Además, cada ejecución genera un SBOM en formato CycloneDX. Al implantarlo aparecieron **14
 > vulnerabilidades en el frontend (1 crítica y 3 altas)** que el CI anterior no veía. Están
-> corregidas.
+> corregidas. El análisis de las imágenes con Trivy y sus SBOM CycloneDX tienen su propio
+> informe: [docs/imagenes](../imagenes/README.md).
 
 ---
 
@@ -41,7 +42,7 @@ flowchart LR
     PR["Pull request"] --> CI{{"ci.yml"}}
     PUSH["Push a main"] --> CI
     CI --> DEP["dependencies<br/>pip-audit + npm audit + SBOM"]
-    CI --> IMG["images<br/>Grype sobre las imágenes"]
+    CI --> IMG["images<br/>Grype + Trivy sobre las imágenes"]
     BOT["Dependabot<br/>cada lunes"] -->|"abre PR"| PR
 ```
 
@@ -50,7 +51,8 @@ flowchart LR
 | Paquetes Python | `pip-audit` (base de datos PyPA / OSV) | `dependencies` | `requirements.txt`, `requirements-dev.txt`, `requirements-e2e.txt` | Cualquier vulnerabilidad conocida |
 | Paquetes npm (producción) | `npm audit --omit=dev` (GitHub Advisory Database) | `dependencies` | Lo que se empaqueta en el bundle del navegador | Cualquier severidad |
 | Paquetes npm (desarrollo) | `npm audit` | `dependencies` | ESLint, Vite, TypeScript… | Severidad alta o crítica |
-| Imágenes Docker | Grype (Anchore) | `images` | Paquetes del SO y librerías dentro de la imagen final | Alta o crítica **con parche disponible** |
+| Imágenes Docker | Grype (Anchore) y Trivy (Aqua) | `images` | Paquetes del SO y librerías dentro de la imagen final, secretos y configuración del `Dockerfile` | Alta o crítica **con parche disponible** |
+| Inventario de imágenes | `trivy image --format cyclonedx` | `images` | SBOM CycloneDX de cada imagen | — (artefacto `trivy`) |
 | Actualizaciones | Dependabot | — | `pip`, `npm`, `docker` y `github-actions` | — (abre PRs semanales) |
 | Inventario | `pip-audit -f cyclonedx-json` y `npm sbom` | `dependencies` | SBOM CycloneDX del backend y del frontend | — (artefacto `sbom`) |
 
@@ -74,8 +76,9 @@ flowchart LR
 
 - Las acciones de terceros nuevas (`anchore/scan-action`) se fijan
   por **SHA de commit**, no por etiqueta. Una etiqueta se puede mover a otro código. Es lo que
-  pasó en marzo de 2026 con las etiquetas de `aquasecurity/trivy-action`, y por eso se eligió
-  Grype en lugar de Trivy.
+  pasó en marzo de 2026 con las etiquetas de `aquasecurity/trivy-action`, y por eso Trivy no se
+  usa como acción: se ejecuta su imagen oficial fijada por **digest** (ver
+  [docs/imagenes §4](../imagenes/README.md#4-integración-en-el-ci)).
 - En el CI, `npm ci --ignore-scripts` instala exactamente lo que fija `package-lock.json` sin
   ejecutar scripts de instalación, que es la vía habitual de los paquetes maliciosos.
 - El SBOM deja constancia de qué versiones exactas había en cada ejecución. Si mañana se publica
@@ -171,6 +174,7 @@ npm audit                   # todo
 # Imágenes (con Docker en marcha)
 docker build -t museo-api:local .
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock anchore/grype museo-api:local --only-fixed
+# Trivy y SBOM de las imágenes: ver docs/imagenes/README.md §5
 
 # SBOM
 pip-audit -r requirements.txt -f cyclonedx-json -o python.cdx.json
