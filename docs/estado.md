@@ -2,7 +2,7 @@
 
 > Generado automáticamente por [`scripts/estado.py`](../scripts/estado.py) en cada push a `main`, a partir del modelo [`docs/estado.toml`](estado.toml) y de los resultados del CI. No se edita a mano: para añadir una entrega, se añade al modelo.
 
-**Actualizado:** 9 de diciembre de 2026 · **Rama:** `main`
+**Actualizado:** 17 de diciembre de 2026 · **Rama:** `main`
 
 **7 de 7 entregas completas** · nada pendiente
 
@@ -47,7 +47,7 @@ flowchart LR
 | Backend | Lint y tipos (ruff + mypy) | sin errores | ✅ |
 | Frontend | Lint y tipos (ESLint + tsc) | sin errores | ✅ |
 | Funcionales | Selenium sobre el stack completo | 39 casos: 37 superados, 0 fallidos, 2 omitidos | ✅ |
-| Dependencias | Vulnerabilidades conocidas (pip-audit + npm audit) | Python: **0** · npm producción: **0** · npm total: **0** (0 altas o críticas) | ✅ |
+| Dependencias | Vulnerabilidades conocidas (pip-audit + npm audit) | Python: **0** · npm producción: **0** · npm total: **1** (0 altas o críticas) | ✅ |
 | Imágenes | Grype: altas o críticas con parche | **0** en la API y el frontend | ✅ |
 | Secretos | gitleaks (todo el historial) | **0** secretos | ✅ |
 | CI | Jobs en verde | 8 de 8 | ✅ |
