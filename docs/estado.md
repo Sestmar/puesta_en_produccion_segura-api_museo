@@ -40,7 +40,7 @@ flowchart LR
 | 5 | Ejecución automática de los tests de backend, frontend y funcionales | ✅ Completa | [docs/ci/README.md](ci/README.md), [.github/workflows/ci.yml](../.github/workflows/ci.yml) | #17 |
 | 6 | Análisis de dependencias (Python, npm, imágenes Docker, SBOM) y Dependabot | ✅ Completa | [docs/dependencias/README.md](dependencias/README.md), [.github/dependabot.yml](../.github/dependabot.yml) | #19, #29 |
 | 7 | Este informe: generado por el CI a partir de docs/estado.toml en cada push a main | ✅ Completa | [docs/estado.toml](estado.toml), [scripts/estado.py](../scripts/estado.py) | #30 |
-| 8 | App Android híbrida (Capacitor) sobre el mismo frontend; APK compilado en el CI | ✅ Completa | [README.md › App Android (Capacitor)](../frontend/README.md#app-android-capacitor), [frontend/capacitor.config.ts](../frontend/capacitor.config.ts), [frontend/android/app/build.gradle](../frontend/android/app/build.gradle) | #40, #41 |
+| 8 | App Android híbrida (Capacitor) sobre el mismo frontend; APK compilado en el CI | ✅ Completa | [README.md › 2. Decisiones de seguridad](movil/README.md#2-decisiones-de-seguridad), [README.md › 4. Pruebas manuales](movil/README.md#4-pruebas-manuales), [frontend/capacitor.config.ts](../frontend/capacitor.config.ts), [frontend/android/app/build.gradle](../frontend/android/app/build.gradle), [app/routers/oauth.py](../app/routers/oauth.py) | #40, #41, #42, #43 |
 
 ## 2. Indicadores del último push
 
