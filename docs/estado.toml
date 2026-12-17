@@ -50,7 +50,7 @@ nombre = "Análisis de\ndependencias"
 detalle = "Análisis de dependencias (Python, npm), de las imágenes Docker con Grype y Trivy, SBOM CycloneDX y Dependabot"
 evidencia = ["docs/dependencias/README.md", "docs/imagenes/README.md", "docs/imagenes/sbom/api-image.cdx.json", "docs/imagenes/sbom/frontend-image.cdx.json", ".github/dependabot.yml"]
 jobs = ["dependencies", "images"]
-prs = [19, 29]
+prs = [19, 29, 51]
 
 [[entrega]]
 nombre = "Informe de\nestado automático"
