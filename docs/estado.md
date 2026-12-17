@@ -4,7 +4,7 @@
 
 **Actualizado:** 17 de diciembre de 2026 · **Rama:** `main`
 
-**7 de 7 entregas completas** · nada pendiente
+**8 de 8 entregas completas** · nada pendiente
 
 ## 1. Entregas
 
@@ -17,13 +17,15 @@ flowchart LR
     E5["CI de los tests"]:::ok
     E6["Análisis de<br/>dependencias"]:::ok
     E7["Informe de<br/>estado automático"]:::ok
+    E8["Versión móvil<br/>Capacitor"]:::ok
     E1 --> E2
     E2 --> E3
     E3 --> E4
     E4 --> E5
     E5 --> E6
     E6 --> E7
-    E7 --> NEXT["Siguiente entrega"]:::todo
+    E7 --> E8
+    E8 --> NEXT["Siguiente entrega"]:::todo
     classDef ok fill:#d1fadf,stroke:#039855,color:#054f31
     classDef warn fill:#fef0c7,stroke:#dc6803,color:#7a2e0e
     classDef todo fill:#f2f4f7,stroke:#98a2b3,color:#344054,stroke-dasharray:4 3
@@ -38,6 +40,7 @@ flowchart LR
 | 5 | Ejecución automática de los tests de backend, frontend y funcionales | ✅ Completa | [docs/ci/README.md](ci/README.md), [.github/workflows/ci.yml](../.github/workflows/ci.yml) | #17 |
 | 6 | Análisis de dependencias (Python, npm, imágenes Docker, SBOM) y Dependabot | ✅ Completa | [docs/dependencias/README.md](dependencias/README.md), [.github/dependabot.yml](../.github/dependabot.yml) | #19, #29 |
 | 7 | Este informe: generado por el CI a partir de docs/estado.toml en cada push a main | ✅ Completa | [docs/estado.toml](estado.toml), [scripts/estado.py](../scripts/estado.py) | #30 |
+| 8 | App Android híbrida (Capacitor) sobre el mismo frontend; APK compilado en el CI | ✅ Completa | [README.md › App Android (Capacitor)](../frontend/README.md#app-android-capacitor), [frontend/capacitor.config.ts](../frontend/capacitor.config.ts), [frontend/android/app/build.gradle](../frontend/android/app/build.gradle) | #40, #41 |
 
 ## 2. Indicadores del último push
 
@@ -50,7 +53,7 @@ flowchart LR
 | Dependencias | Vulnerabilidades conocidas (pip-audit + npm audit) | Python: **0** · npm producción: **0** · npm total: **1** (0 altas o críticas) | ✅ |
 | Imágenes | Grype: altas o críticas con parche | **0** en la API y el frontend | ✅ |
 | Secretos | gitleaks (todo el historial) | **0** secretos | ✅ |
-| CI | Jobs en verde | 8 de 8 | ✅ |
+| CI | Jobs en verde | 9 de 9 | ✅ |
 
 ## 3. Pipeline de CI
 
@@ -65,6 +68,7 @@ flowchart LR
     CI --> security["security<br/>gitleaks"]:::ok
     CI --> frontend["frontend<br/>ESLint + tsc"]:::ok
     CI --> e2e["e2e<br/>Selenium"]:::ok
+    CI --> android["android<br/>APK Capacitor"]:::ok
     BOT["Dependabot<br/>semanal"] -.->|PR| P
     CI --> R["report<br/>este informe"]
     classDef ok fill:#d1fadf,stroke:#039855,color:#054f31
