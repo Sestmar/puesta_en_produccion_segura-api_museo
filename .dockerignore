@@ -16,3 +16,4 @@ Dockerfile
 .dockerignore
 .idea/
 .vscode/
+docs/
