@@ -306,6 +306,18 @@ jobs:
             echo "::error::El proyecto Android permite tráfico HTTP en claro"
             exit 1
           fi
+      # Firebase (Crashlytics) solo se activa si existe google-services.json, que
+      # nunca está en el repo. Sin el secreto, el APK se compila sin Firebase.
+      - name: Write Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::notice::Sin secreto GOOGLE_SERVICES_JSON: APK sin Crashlytics"
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          jq -e '.client[] | select(.client_info.android_client_info.package_name == "es.museo.app")'             android/app/google-services.json > /dev/null
       - name: Assemble debug APK
         working-directory: frontend/android
         run: ./gradlew assembleDebug --no-daemon
@@ -342,6 +354,24 @@ jobs:
           path: frontend/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
           if-no-files-found: ignore
+      # Envía el APK firmado a los verificadores (grupo "profesor") por Firebase
+      # App Distribution. La cuenta de servicio solo tiene el rol de App Distribution.
+      - name: Distribute release APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: frontend/android
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_APP_DISTRIBUTION_SA }}
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ -z "$FIREBASE_SA" ] || [ ! -f app/google-services.json ] || [ ! -f "$APK" ]; then
+            echo "::notice::Falta la cuenta de servicio, la config de Firebase o el APK firmado: se omite App Distribution"
+            exit 0
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SA" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          APP_ID=$(jq -r '.client[] | select(.client_info.android_client_info.package_name == "es.museo.app") | .client_info.mobilesdk_app_id' app/google-services.json)
+          npx -y firebase-tools@16.0.0 appdistribution:distribute "$APK"             --app "$APP_ID" --groups profesor             --release-notes "Build ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
+          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
 
   # Informe de estado (docs/estado.md): se genera con el resultado de todos los jobs.
   # En los PR solo se muestra en el resumen del run; en push a main se actualiza el archivo.

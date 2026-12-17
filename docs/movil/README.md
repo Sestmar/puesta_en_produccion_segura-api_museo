@@ -17,11 +17,12 @@ Este documento describe cómo se ha construido la app Android del museo, qué de
 │        ▼                                                             │
 │  CapacitorHttp (capa nativa) ── CookieManager privado (refresh)      │
 │  Plugins: App · SplashScreen · Share · Browser · SystemBars (core)   │
-└────────┬───────────────────────────────────────────────┬─────────────┘
-         │ HTTPS                                         │ Custom Tabs
-         ▼                                               ▼
-  API FastAPI (VPS, Dokploy)  ◀── callback de Google ── accounts.google.com
-  https://museo-api.37.187.219.34.sslip.io
+│  Firebase Crashlytics (SDK nativo) ─────────────────────────────┐    │
+└────────┬───────────────────────────────────────────────┬───────┼─────┘
+         │ HTTPS                                         │       │ informes de fallos
+         ▼                                               ▼       ▼
+  API FastAPI (VPS, Dokploy)  ◀── callback ── accounts.google.com  Firebase
+  https://museo-api.37.187.219.34.sslip.io                         (museo-oauth)
 ```
 
 | Pieza | Dónde | Qué hace |
@@ -32,7 +33,8 @@ Este documento describe cómo se ha construido la app Android del museo, qué de
 | Integración con Android | `frontend/src/lib/native.ts` | Botón atrás, barras, splash y enlaces `es.museo.app://` |
 | Login con Google | `frontend/src/lib/mobileOAuth.ts` + `app/routers/oauth.py` | Custom Tabs, PKCE y código de un solo uso |
 | Proyecto nativo | `frontend/android/` | Proyecto Gradle versionado (sin keystore ni `google-services.json`) |
-| CI | job `android` en `.github/workflows/ci.yml` | APK de debug en cada ejecución y release firmado en `main` |
+| Firebase | `frontend/android/app/build.gradle` | Crashlytics, solo si existe `google-services.json` |
+| CI | job `android` en `.github/workflows/ci.yml` | APK de debug en cada ejecución; en `main`, release firmado y envío por App Distribution |
 
 ## 2. Decisiones de seguridad
 
@@ -84,7 +86,19 @@ Se usa un esquema privado con nombre de dominio invertido (RFC 8252 §7.1) en lu
 | Secreto | Dónde vive |
 |---|---|
 | Keystore de firma (`ANDROID_KEYSTORE_BASE64`, contraseñas y alias) | Secretos de GitHub. El CI lo decodifica en `$RUNNER_TEMP` y lo borra tras firmar |
-| `google-services.json` (fase 5) | Secreto de GitHub. Ignorado en `.gitignore` desde la fase 1 |
+| `google-services.json` (`GOOGLE_SERVICES_JSON`) | Secreto de GitHub. El CI lo escribe antes de compilar; ignorado en `.gitignore` |
+| Cuenta de servicio de App Distribution (`FIREBASE_APP_DISTRIBUTION_SA`) | Secreto de GitHub. Solo tiene el rol *Administrador de Firebase App Distribution*; el CI la borra tras subir el APK |
+
+### 2.7 Firebase: Crashlytics y App Distribution
+
+Firebase hace de plataforma de respaldo sin sustituir la API propia: los datos siguen en PostgreSQL y la autenticación en FastAPI. Está en el proyecto de Google Cloud `museo-oauth`, el mismo que aloja el cliente OAuth.
+
+- **Crashlytics** recoge los fallos nativos de la app. Se integra solo con el SDK nativo de Android, sin plugin de JavaScript ni el SDK web de Firebase, así que el frontend web no cambia.
+- **Activación condicional.** Gradle añade el SDK y sus plugins solo si existe `google-services.json`. Sin ese fichero el APK se compila sin Firebase y no puede fallar al arrancar por falta de configuración.
+- **Datos mínimos.** Sin Google Analytics ni identificador de usuario: los informes llevan la traza, el modelo del dispositivo y un identificador de instalación anónimo.
+- **Trazas legibles en release.** R8 ofusca el código; el plugin de Crashlytics sube el fichero de mapeo al compilar el release.
+- **App Distribution.** En cada push a `main`, el CI envía el APK firmado al grupo de verificadores `profesor`.
+- **Sin notificaciones push (FCM).** Un catálogo de museo no las necesita, y añadirlas exigiría una tabla, un endpoint y otro despliegue en producción.
 
 ## 3. Compilar
 
@@ -137,9 +151,10 @@ Selenium no cubre el APK. Esta lista replica las suites funcionales (`tests_e2e/
 | 20 | Google: login completo con una cuenta real | ☐ | ☐ |
 | 21 | App en segundo plano más de 30 min: el refresh renueva el access | ☐ | ☐ |
 | 22 | El APK release (R8) arranca y no es depurable | ✅ | ☐ |
+| 23 | Crashlytics: un fallo forzado (`adb shell am crash es.museo.app`) aparece en la consola | ☐ | ☐ |
+| 24 | App Distribution: el verificador recibe el aviso e instala el APK | ☐ | ☐ |
 
 ## 5. Pendiente
 
 - Repetir la lista en un móvil real y adjuntar capturas.
-- Crear los secretos de firma en GitHub para que `main` publique el APK release.
-- Fase 5 (Firebase): Crashlytics y App Distribution; las notificaciones push con FCM son opcionales.
+- Comprobar en la consola de Firebase el fallo forzado y la primera distribución.

@@ -7,6 +7,12 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Firebase (Crashlytics) solo entra si existe google-services.json. El fichero
+// nunca está en el repo: el CI lo escribe desde un secreto. Sin él, el APK se
+// compila igual pero sin ningún SDK de Firebase, así que no puede fallar al
+// arrancar por falta de configuración.
+def hasFirebaseConfig = file('google-services.json').exists()
+
 android {
     namespace = "es.museo.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -54,6 +60,10 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    if (hasFirebaseConfig) {
+        implementation platform('com.google.firebase:firebase-bom:35.3.0')
+        implementation 'com.google.firebase:firebase-crashlytics'
+    }
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
@@ -61,11 +71,9 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+if (hasFirebaseConfig) {
+    apply plugin: 'com.google.gms.google-services'
+    apply plugin: 'com.google.firebase.crashlytics'
+} else {
+    logger.info("Sin google-services.json: APK sin Firebase (Crashlytics desactivado)")
 }
