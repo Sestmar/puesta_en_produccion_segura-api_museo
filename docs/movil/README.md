@@ -125,36 +125,44 @@ Release firmado: el CI lo genera en cada push a `main` si existen los secretos. 
 
 ## 4. Pruebas manuales
 
-Selenium no cubre el APK. Esta lista replica las suites funcionales (`tests_e2e/functional/test_01` a `test_06`) y añade casos propios del móvil. Resultados en el emulador (Android 16, WebView Chromium 144):
+Selenium no cubre el APK. Esta lista replica las suites funcionales (`tests_e2e/functional/test_01` a `test_06`) y añade casos propios del móvil. Emulador: Android 16, WebView Chromium 144. Móvil real: Xiaomi 23117RA68G con el APK release firmado (versión 122), instalado con `adb install`; los casos marcados se ven en el vídeo de demostración, y el 22 se comprobó con `run-as` (`package not debuggable`).
 
 | # | Caso | Emulador | Móvil real |
 |---|---|:---:|:---:|
-| 1 | Catálogo público: obras, artistas y salas cargan desde producción | ✅ | ☐ |
-| 2 | Login con usuario y contraseña desde el formulario | ✅ | ☐ |
+| 1 | Catálogo público: obras, artistas y salas cargan desde producción | ✅ | ✅ |
+| 2 | Login con usuario y contraseña desde el formulario | ✅ | ✅ |
 | 3 | Refresh con rotación: dos refresh seguidos devuelven tokens distintos | ✅ | ☐ |
 | 4 | La sesión sobrevive a cerrar la app a la fuerza | ✅ | ☐ |
 | 5 | Logout: `/auth/me` y `/auth/refresh` devuelven 401 | ✅ | ☐ |
 | 6 | El refresh no es accesible desde JavaScript | ✅ | ☐ |
-| 7 | Mi colección: la página carga con sesión iniciada | ✅ | ☐ |
+| 7 | Mi colección: la página carga con sesión iniciada | ✅ | ✅ |
 | 8 | Añadir y quitar una obra de Mi colección | ☐ | ☐ |
 | 9 | Registro desde la pantalla de la app | ☐ | ☐ |
 | 10 | Panel de administración con un usuario admin | ☐ | ☐ |
 | 11 | Botón atrás: navega por el historial y, en la raíz, sale | ✅ | ☐ |
 | 12 | Compartir una obra abre la hoja del sistema con el enlace web | ✅ | ☐ |
 | 13 | CSP activa y sin violaciones en logcat | ✅ | ☐ |
-| 14 | Zonas seguras: la cabecera no queda bajo la barra de estado | ✅ | ☐ |
-| 15 | Ninguna página desborda en horizontal a 360 dp | ✅ | ☐ |
+| 14 | Zonas seguras: la cabecera no queda bajo la barra de estado | ✅ | ✅ |
+| 15 | Ninguna página desborda en horizontal a 360 dp | ✅ | ✅ |
 | 16 | El build de producción bloquea HTTP en claro | ✅ | ☐ |
 | 17 | Google: el botón abre Custom Tabs sin `disallowed_useragent` | ✅ | ☐ |
 | 18 | Google: cancelar vuelve a la app con un error | ✅ | ☐ |
 | 19 | Google: el código entregado por el enlace inicia la sesión | ✅ | ☐ |
 | 20 | Google: login completo con una cuenta real | ☐ | ☐ |
 | 21 | App en segundo plano más de 30 min: el refresh renueva el access | ☐ | ☐ |
-| 22 | El APK release (R8) arranca y no es depurable | ✅ | ☐ |
+| 22 | El APK release (R8) arranca y no es depurable | ✅ | ✅ |
 | 23 | Crashlytics: un fallo forzado (`adb shell am crash es.museo.app`) aparece en la consola | ☐ | ☐ |
 | 24 | App Distribution: el verificador recibe el aviso e instala el APK | ☐ | ☐ |
 
-## 5. Pendiente
+## 5. Capturas
 
-- Repetir la lista en un móvil real y adjuntar capturas.
+Tomadas del vídeo de demostración (61 s) grabado en el móvil real con el APK release. El vídeo no se versiona por su tamaño (17 MB) y se entrega aparte.
+
+| Inicio | Obras | Ficha de obra | Sesión de cliente | Mi colección |
+|---|---|---|---|---|
+| ![Inicio](capturas/01-inicio.jpg) | ![Obras](capturas/02-obras.jpg) | ![Ficha de obra](capturas/03-ficha-obra.jpg) | ![Sesión de cliente](capturas/04-sesion-cliente.jpg) | ![Mi colección](capturas/05-mi-coleccion.jpg) |
+
+## 6. Pendiente
+
+- Completar en el móvil real los casos sin marcar (favoritos, registro, panel de administración, compartir, botón atrás, logout y Google).
 - Comprobar en la consola de Firebase el fallo forzado y la primera distribución.
