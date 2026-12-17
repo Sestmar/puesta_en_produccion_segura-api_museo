@@ -11,6 +11,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { ArtworkCard } from "@/components/common/ArtworkCard";
 import { FavoriteButton } from "@/components/common/FavoriteButton";
+import { ShareButton } from "@/components/common/ShareButton";
 import { ErrorPanel } from "@/components/common/QueryState";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -133,7 +134,10 @@ export function ArtworkDetailPage() {
                 </span>
               </Link>
             ) : null}
-            <FavoriteButton artworkId={artwork.id} variant="full" />
+            <div className="flex flex-wrap gap-3">
+              <FavoriteButton artworkId={artwork.id} variant="full" />
+              <ShareButton title={artwork.title} path={`/obras/${artwork.id}`} />
+            </div>
           </div>
 
           {artwork.description ? (

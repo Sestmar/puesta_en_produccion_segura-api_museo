@@ -266,3 +266,18 @@
     transform: none;
   }
 }
+
+/*
+ * Márgenes de las zonas seguras (barra de estado, notch, barra de gestos).
+ * Solo valen algo con viewport-fit=cover, que únicamente usa la app móvil;
+ * en la web env() devuelve 0 y el diseño no cambia.
+ */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility pt-header-safe {
+  padding-top: calc(4rem + env(safe-area-inset-top, 0px));
+}
