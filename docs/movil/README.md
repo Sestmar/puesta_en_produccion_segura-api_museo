@@ -6,6 +6,8 @@ Este documento describe cómo se ha construido la app Android del museo, qué de
 
 ---
 
+**Descargar:** APK firmado y vídeo de demostración en la release [v1.0-movil](https://github.com/Sestmar/puesta_en_produccion_segura-api_museo/releases/tag/v1.0-movil). Instrucciones de instalación en la propia release.
+
 ## 1. Arquitectura
 
 ```text
