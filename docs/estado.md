@@ -46,7 +46,7 @@ flowchart LR
 
 | Área | Indicador | Valor | ¿Cumple? |
 |---|---|---|:---:|
-| Backend | Tests y cobertura (≥ 90 %) | 287 tests, 0 fallidos, **94,1 %** de cobertura | ✅ |
+| Backend | Tests y cobertura (≥ 90 %) | 315 tests, 0 fallidos, **94,5 %** de cobertura | ✅ |
 | Backend | Lint y tipos (ruff + mypy) | sin errores | ✅ |
 | Frontend | Lint y tipos (ESLint + tsc) | sin errores | ✅ |
 | Funcionales | Selenium sobre el stack completo | 39 casos: 37 superados, 0 fallidos, 2 omitidos | ✅ |
