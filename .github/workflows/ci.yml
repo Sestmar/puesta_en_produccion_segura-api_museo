@@ -298,6 +298,14 @@ jobs:
           grep -q 'http-equiv="Content-Security-Policy"' dist/index.html
       - name: Sync Capacitor
         run: npx cap sync android
+      # `cap sync` con CAP_LOCAL_API=1 (emulador) genera un network_security_config
+      # que permite HTTP en claro. Nunca debe llegar a un APK distribuible.
+      - name: Check no cleartext traffic
+        run: |
+          if grep -rqE 'cleartextTrafficPermitted="true"|usesCleartextTraffic="true"' android/app/src/main; then
+            echo "::error::El proyecto Android permite tráfico HTTP en claro"
+            exit 1
+          fi
       - name: Assemble debug APK
         working-directory: frontend/android
         run: ./gradlew assembleDebug --no-daemon
