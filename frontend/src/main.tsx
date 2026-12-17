@@ -20,6 +20,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/context/AuthProvider";
 import { isApiError } from "@/lib/api/client";
+import { isNative } from "@/lib/platform";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -55,3 +56,9 @@ createRoot(rootElement).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Integración nativa (barras del sistema, botón atrás, splash) solo en la app;
+// el import dinámico la deja fuera del bundle principal de la web.
+if (isNative()) {
+  void import("@/lib/native").then(({ initNativeShell }) => initNativeShell());
+}

@@ -26,7 +26,7 @@ export function SiteFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-20 border-t border-ink-700 bg-ink-900">
+    <footer className="mt-20 border-t border-ink-700 bg-ink-900 pb-safe">
       {/* Marquesina dorada */}
       <div className="overflow-hidden border-b border-ink-700 bg-gold-500 py-3">
         <div className="flex w-max animate-marquee pause-on-hover items-center">

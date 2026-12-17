@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/endpoints";
 import { useAuth } from "@/hooks/useAuth";
 import { qk } from "@/lib/api/queryKeys";
+import { isNative } from "@/lib/platform";
 import type {
   Artist,
   Artwork,
@@ -26,13 +27,17 @@ import type {
 } from "@/lib/api/types";
 
 export function useGoogleLoginEnabled(): boolean {
+  // Google bloquea el login dentro de un WebView (disallowed_useragent): en la
+  // app nativa el botón se oculta hasta que exista el flujo con Custom Tabs.
+  const native = isNative();
   const { data } = useQuery({
     queryKey: qk.googleStatus,
     queryFn: authApi.googleStatus,
     staleTime: Infinity,
     retry: false,
+    enabled: !native,
   });
-  return data?.enabled ?? false;
+  return !native && (data?.enabled ?? false);
 }
 
 export function useArtists(params: ListParams = {}): UseQueryResult<Page<Artist>> {

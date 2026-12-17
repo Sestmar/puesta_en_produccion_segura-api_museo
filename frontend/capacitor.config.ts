@@ -22,6 +22,18 @@ const config: CapacitorConfig = {
     // cookie httpOnly del refresh guardada en el CookieManager privado de la
     // app, fuera del alcance de JavaScript.
     CapacitorHttp: { enabled: true },
+    // Pantalla completa: el layout respeta las zonas seguras con
+    // env(safe-area-inset-*) y las barras del sistema llevan iconos claros.
+    SystemBars: {
+      insetsHandling: "native",
+      initialViewportFitValueHint: "cover",
+      style: "DARK",
+    },
+    // El splash se oculta cuando la app ya está montada (src/lib/native.ts).
+    SplashScreen: {
+      launchAutoHide: false,
+      backgroundColor: "#050505",
+    },
   },
 };
 

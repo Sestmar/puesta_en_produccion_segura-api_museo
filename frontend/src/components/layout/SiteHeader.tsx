@@ -211,7 +211,7 @@ function MobileMenu() {
 
 export function SiteHeader() {
   return (
-    <header className="fixed top-0 z-40 w-full border-b border-white/10 bg-ink-950/60 backdrop-blur-lg">
+    <header className="fixed top-0 z-40 w-full pt-safe border-b border-white/10 bg-ink-950/60 backdrop-blur-lg">
       <div className="container-page flex h-16 items-center justify-between gap-6">
         <Logo />
 

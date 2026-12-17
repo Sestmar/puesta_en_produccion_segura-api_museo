@@ -121,7 +121,7 @@ export function AdminLayout() {
   const { isAdmin } = useAuth();
 
   return (
-    <div className="flex min-h-dvh bg-ink-950">
+    <div className="flex min-h-dvh bg-ink-950 pt-safe pb-safe">
       <aside className="hidden w-64 shrink-0 border-r border-ink-800 bg-ink-900 lg:flex">
         <SidebarBody />
       </aside>
@@ -134,11 +134,11 @@ export function AdminLayout() {
             className="absolute inset-0 bg-ink-950/80 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 w-72 border-r border-ink-800 bg-ink-900">
+          <div className="absolute inset-y-0 left-0 w-72 border-r border-ink-800 bg-ink-900 pt-safe pb-safe">
             <button
               type="button"
               aria-label="Cerrar menú"
-              className="absolute right-3 top-4 flex size-9 items-center justify-center rounded-pill text-mute-400 hover:bg-ink-800 hover:text-bone-50"
+              className="absolute right-3 top-[calc(1rem+env(safe-area-inset-top,0px))] flex size-9 items-center justify-center rounded-pill text-mute-400 hover:bg-ink-800 hover:text-bone-50"
               onClick={() => setMobileOpen(false)}
             >
               <X size={18} weight="bold" />
