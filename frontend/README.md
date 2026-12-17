@@ -155,6 +155,32 @@ La imagen de producción:
 - Cachea assets hasheados por un año.
 - Redirige cualquier ruta a `index.html` para que React Router funcione.
 
+## App Android (Capacitor)
+
+El mismo frontend se empaqueta como app Android con [Capacitor](https://capacitorjs.com) (`capacitor.config.ts`, proyecto nativo en `android/`).
+
+Requisitos: Android Studio (SDK y emulador), JDK 21 y **Node ≥ 24** para el CLI de Capacitor.
+
+```bash
+cd frontend
+npm run build:mobile              # Build con --mode mobile: apunta a la API de producción
+npm run cap:sync                  # Copia dist/ al proyecto Android
+cd android && ./gradlew assembleDebug   # APK en app/build/outputs/apk/debug/
+```
+
+Contra la API local desde el emulador (`10.0.2.2` es el host), con `REFRESH_COOKIE_SECURE=false` en el `.env` del backend:
+
+```bash
+VITE_API_URL=http://10.0.2.2:8001 npm run build:mobile
+CAP_LOCAL_API=1 npm run cap:sync  # Permite HTTP en claro solo en este build
+```
+
+Decisiones de seguridad:
+- `CapacitorHttp` envía las peticiones por la capa nativa, así que no hay CORS. La cookie `httpOnly` del refresh se guarda en el almacén privado de la app y JavaScript no puede leerla.
+- El build que se distribuye solo admite HTTPS (`cleartext` desactivado).
+- Sin copias de seguridad (`allowBackup="false"` y `data_extraction_rules.xml`), para que el almacén de cookies no salga del teléfono.
+- El keystore de firma y `google-services.json` nunca se versionan.
+
 ## Flujo de autenticación
 
 1. El usuario inicia sesión en `/login` (o crea su cuenta en `/registro`, que inicia sesión al terminar).

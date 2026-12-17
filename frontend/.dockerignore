@@ -10,3 +10,7 @@ README.md
 .vscode/
 .idea/
 *.log
+
+# Proyecto nativo de la app móvil (Capacitor): no forma parte de la imagen web
+android/
+ios/
