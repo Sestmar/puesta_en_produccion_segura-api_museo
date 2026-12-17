@@ -22,7 +22,7 @@ Las pruebas funcionales (Selenium) y de estrés (Selenium y Locust), ejecutadas 
 
 La ejecución automática de los tests de backend, frontend y funcionales en GitHub Actions está documentada en [docs/ci/](docs/ci/README.md).
 
-El análisis de dependencias (Python, npm e imágenes Docker) está documentado en [docs/dependencias/](docs/dependencias/README.md).
+El análisis de dependencias (Python, npm e imágenes Docker) está documentado en [docs/dependencias/](docs/dependencias/README.md). El análisis de las imágenes Docker con Trivy, con su SBOM CycloneDX, está en [docs/imagenes/](docs/imagenes/README.md).
 
 La **versión móvil** es una app Android híbrida (Capacitor) construida sobre el mismo frontend, con login con Google mediante Custom Tabs y PKCE. El CI compila el APK en cada ejecución (job `android`, artefacto `museo-debug-apk`). Arquitectura, decisiones de seguridad, compilación y pruebas: [docs/movil/](docs/movil/README.md). [Vídeo de demostración en un móvil real](docs/movil/demo-museo-movil.mp4).
 

@@ -47,8 +47,8 @@ prs = [17]
 
 [[entrega]]
 nombre = "Análisis de\ndependencias"
-detalle = "Análisis de dependencias (Python, npm, imágenes Docker, SBOM) y Dependabot"
-evidencia = ["docs/dependencias/README.md", ".github/dependabot.yml"]
+detalle = "Análisis de dependencias (Python, npm), de las imágenes Docker con Grype y Trivy, SBOM CycloneDX y Dependabot"
+evidencia = ["docs/dependencias/README.md", "docs/imagenes/README.md", "docs/imagenes/sbom/api-image.cdx.json", "docs/imagenes/sbom/frontend-image.cdx.json", ".github/dependabot.yml"]
 jobs = ["dependencies", "images"]
 prs = [19, 29]
 

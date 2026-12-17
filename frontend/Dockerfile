@@ -54,3 +54,8 @@ COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 
 EXPOSE 8080
+
+# Docker (y Dokploy) marcan el contenedor como unhealthy si nginx deja de servir
+# la SPA. wget viene con la imagen Alpine (busybox).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -q --spider http://127.0.0.1:8080/ || exit 1

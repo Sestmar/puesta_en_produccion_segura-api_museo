@@ -129,6 +129,50 @@ jobs:
           output-format: table
           severity-cutoff: high
           only-fixed: true
+      # Trivy como segundo analizador: también detecta los paquetes Python que
+      # otras herramientas copian dentro de sí (p. ej. los vendorizados de pip).
+      # Se usa la imagen oficial fijada por digest, no trivy-action: en marzo de 2026 sus
+      # tags se reapuntaron a código malicioso.
+      - name: Scan images and generate SBOMs (Trivy)
+        if: success() || failure()
+        env:
+          TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 # 0.77.0
+        run: |
+          mkdir -p trivy "$RUNNER_TEMP/trivy-cache"
+          trivy() {
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$RUNNER_TEMP/trivy-cache:/root/.cache" \
+              -v "$PWD:/src:ro" \
+              -v "$PWD/trivy:/out" \
+              "$TRIVY" "$@"
+          }
+          status=0
+          for img in api frontend; do
+            # Informe completo (todas las severidades) y SBOM CycloneDX de la imagen.
+            trivy image --quiet --scanners vuln,secret --format json -o "/out/$img.json" "museo-$img:ci"
+            trivy image --quiet --format cyclonedx -o "/out/$img-image.cdx.json" "museo-$img:ci"
+            # Puerta: HIGH o CRITICAL con parche disponible, como con Grype.
+            echo "::group::Trivy museo-$img"
+            trivy image --quiet --scanners vuln,secret --ignore-unfixed --severity HIGH,CRITICAL \
+              --exit-code 1 --format table "museo-$img:ci" || status=1
+            echo "::endgroup::"
+          done
+          # Buenas prácticas de los Dockerfile (usuario, HEALTHCHECK, etc.).
+          echo "::group::Trivy Dockerfiles"
+          for f in Dockerfile frontend/Dockerfile; do
+            trivy config --quiet --severity MEDIUM,HIGH,CRITICAL --exit-code 1 "/src/$f" || status=1
+          done
+          echo "::endgroup::"
+          exit "$status"
+      - name: Upload Trivy reports and image SBOMs
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy
+          path: trivy/
+          retention-days: 30
+          if-no-files-found: ignore
 
   dependencies:
     runs-on: ubuntu-latest

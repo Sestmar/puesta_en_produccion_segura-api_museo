@@ -31,6 +31,12 @@ RUN apt-get update \
 
 COPY --from=builder /opt/venv /opt/venv
 
+# pip solo hace falta para construir el entorno virtual. En ejecución sobra y
+# arrastra copias propias de urllib3, msgpack y pkg_resources que Trivy marca
+# como vulnerables: se elimina tanto el del sistema como el del venv.
+RUN /opt/venv/bin/python -m pip uninstall -y -q pip \
+    && /usr/local/bin/python -m pip uninstall -y -q pip
+
 COPY alembic.ini .
 COPY alembic ./alembic
 COPY app ./app
