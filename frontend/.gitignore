@@ -26,3 +26,10 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# App móvil: material de firma y configuración de Firebase (solo como secretos)
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
