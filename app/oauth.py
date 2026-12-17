@@ -9,20 +9,22 @@ endpoint, which is queried server-to-server over TLS with the access token just
 exchanged for the authorization code.
 """
 
+import base64
 import hashlib
 import hmac
 import re
 import secrets
 import time
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Role, User
+from app.models import MobileOAuthCode, Role, User
 
 AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
@@ -33,6 +35,9 @@ HTTP_TIMEOUT_SECONDS = 10
 PROVIDER = "google"
 
 _USERNAME_ALLOWED = re.compile(r"[^a-zA-Z0-9_.-]")
+# PKCE S256: BASE64URL(SHA256(verifier)) without padding is always 43 characters.
+PKCE_CHALLENGE_PATTERN = r"^[A-Za-z0-9_-]{43}$"
+_PKCE_CHALLENGE = re.compile(PKCE_CHALLENGE_PATTERN)
 
 
 class OAuthError(Exception):
@@ -187,3 +192,113 @@ def find_or_create_user(
         raise OAuthError("could not create user") from exc
     db.refresh(user)
     return user, True
+
+
+# ---------------------------------------------------------------------------
+# Mobile app (Capacitor): Google sign-in in Custom Tabs, PKCE-style hand-off.
+#
+# Google refuses to sign in inside a WebView, so the app opens the normal flow
+# in the system browser with a PKCE challenge. The challenge travels inside the
+# signed ``state``; the callback answers with a one-time code instead of the
+# refresh cookie, and only the app that holds the matching verifier can redeem
+# it. An app that intercepts the redirect gets a useless code.
+# ---------------------------------------------------------------------------
+
+
+def valid_challenge(challenge: str) -> bool:
+    return bool(_PKCE_CHALLENGE.fullmatch(challenge))
+
+
+def create_mobile_state(challenge: str) -> str:
+    """Return ``nonce.timestamp.challenge.signature`` (four parts).
+
+    Web states have three parts, so ``verify_state`` never accepts a mobile one
+    and the web callback keeps its exact behaviour.
+    """
+    payload = f"{secrets.token_urlsafe(24)}.{int(time.time())}.{challenge}"
+    return f"{payload}.{_sign(payload)}"
+
+
+def mobile_challenge_from_state(state: str) -> str | None:
+    """Return the PKCE challenge of a valid, fresh mobile state, else None."""
+    parts = state.split(".")
+    if len(parts) != 4:
+        return None
+    nonce, issued_at, challenge, signature = parts
+    payload = f"{nonce}.{issued_at}.{challenge}"
+    if not hmac.compare_digest(signature, _sign(payload)):
+        return None
+    try:
+        timestamp = int(issued_at)
+    except ValueError:
+        return None
+    if not 0 <= time.time() - timestamp <= STATE_MAX_AGE_SECONDS:
+        return None
+    return challenge if valid_challenge(challenge) else None
+
+
+def challenge_for(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+def _hash_code(code: str) -> str:
+    return hashlib.sha256(code.encode("utf-8")).hexdigest()
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+def _as_utc(value: datetime) -> datetime:
+    # SQLite drops the timezone; every timestamp here is written in UTC.
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def issue_mobile_code(db: Session, *, user: User, challenge: str) -> str:
+    """Persist a one-time code for ``user`` bound to ``challenge``; return it."""
+    now = _utcnow()
+    # Housekeeping: codes live for seconds, so expired rows are dropped here.
+    db.query(MobileOAuthCode).filter(MobileOAuthCode.expires_at < now).delete()
+    code = secrets.token_urlsafe(32)
+    db.add(
+        MobileOAuthCode(
+            code_hash=_hash_code(code),
+            user_id=user.id,
+            challenge=challenge,
+            expires_at=now + timedelta(seconds=settings.mobile_oauth_code_ttl_seconds),
+        )
+    )
+    db.commit()
+    return code
+
+
+def redeem_mobile_code(db: Session, *, code: str, verifier: str) -> User | None:
+    """Burn the code and return its user if it is fresh and the verifier matches.
+
+    Any attempt consumes the code, so a wrong verifier cannot be retried. The
+    conditional UPDATE is atomic: two concurrent redemptions cannot both win.
+    """
+    now = _utcnow()
+    claimed = db.execute(
+        update(MobileOAuthCode)
+        .where(
+            MobileOAuthCode.code_hash == _hash_code(code),
+            MobileOAuthCode.used_at.is_(None),
+        )
+        .values(used_at=now)
+        .returning(
+            MobileOAuthCode.user_id,
+            MobileOAuthCode.challenge,
+            MobileOAuthCode.expires_at,
+        )
+    ).one_or_none()
+    db.commit()
+    if claimed is None:
+        return None
+    user_id, challenge, expires_at = claimed
+    if _as_utc(expires_at) < now:
+        return None
+    if not hmac.compare_digest(challenge_for(verifier), challenge):
+        return None
+    return db.get(User, user_id)

@@ -2,6 +2,7 @@ import { App } from "@capacitor/app";
 import { SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { SplashScreen } from "@capacitor/splash-screen";
 
+import { completeGoogleLogin, isOAuthRedirect } from "@/lib/mobileOAuth";
 import { isNative } from "@/lib/platform";
 
 /**
@@ -21,6 +22,11 @@ export async function initNativeShell(): Promise<void> {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) window.history.back();
     else void App.exitApp();
+  });
+
+  // Vuelta del login con Google (Custom Tabs → es.museo.app://oauth?code=…).
+  await App.addListener("appUrlOpen", ({ url }) => {
+    if (isOAuthRedirect(url)) void completeGoogleLogin(url);
   });
 
   await SplashScreen.hide().catch(() => {});
